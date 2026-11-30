@@ -272,8 +272,16 @@ export const DOCUMENTATION: readonly Entry[] = [
 
   { folder: 'Special functions' },
   {
-    note: 'Special functions appear in exact answers and can be typed by name (erf, Si, besselJ). Their names only count when followed by brackets, so 2ζ, Γ, or Si without brackets stay ordinary symbols (Si is S·i: typing anything but a bracket after the name turns it back into letters), and C(x+1) is still C times (x+1).',
+    note: 'Special functions appear in exact answers and can be typed by name (erf, Si, besselJ). Their names only count when followed by brackets, so 2ζ, Γ, or Si without brackets stay ordinary symbols (Si is S·i: typing anything but a bracket after the name turns it back into letters).',
   },
+  {
+    note: 'Results write some of them in textbook notation: Γ(x), ζ(s), γ(s, x), ψ(x), S(x), C(x), W(x), B(a, b), K(m), E(m), Jₙ(x), Yₙ(x), Iₙ(x), Kₙ(x). You can type them that way too. Γ(x) and ζ(s) are the functions straight away; for the others the first row that uses one asks whether you mean the function or a product (C(x+1) as C times (x+1)), since a letter followed by brackets is often something else. Until you answer it is a product. The badge on the row changes the choice, and a letter you define yourself (S = 5, S(t) = t²) is never asked about. This slate has chosen the functions.',
+  },
+  {
+    note: 'Under a result, a note such as “S = fresnelS” says which function a symbol stands for. Every function keeps its full name (fresnelS(x), besselJ(n, x), gamma(x)), which always means it: where a slate reads a symbol as something else, results use the full name instead, so they can always be copied back.',
+  },
+  'S\\left(1\\right)+C\\left(1\\right)',
+  'C\\left(x+1\\right)',
 
   { note: '## Error functions' },
   { note: 'erf(x) — the error function, (2/√π)∫₀ˣ e^(−t²) dt. Type erf.' },
@@ -300,17 +308,18 @@ export const DOCUMENTATION: readonly Entry[] = [
   '\\Gamma\\left(\\frac{5}{2}\\right)',
   '\\int_0^{\\infty}x^4e^{-x}\\,dx',
   {
-    note: 'Γ(s, x) and γ(s, x) — the upper and lower incomplete gamma functions; they add up to Γ(s). Type \\Gamma or \\gamma with two arguments (or lowergamma(s,x)).',
+    note: 'Γ(s, x) and γ(s, x) — the upper and lower incomplete gamma functions; they add up to Γ(s). Type \\Gamma or \\gamma with two arguments (γ asks first), or lowergamma(s,x).',
   },
   '\\Gamma\\left(2,1\\right)',
   '\\gamma\\left(2,1\\right)',
   '\\Gamma\\left(3,1\\right)+\\gamma\\left(3,1\\right)',
-  { note: 'B(a, b) — the Beta function, Γ(a)Γ(b)/Γ(a + b). Type Beta(a,b).' },
+  { note: 'B(a, b) — the Beta function, Γ(a)Γ(b)/Γ(a + b). Type B(a,b) or Beta(a,b).' },
   'Beta(2,3)',
   'Beta(\\frac{1}{2},\\frac{1}{2})',
+  'B\\left(2,3\\right)',
   '\\int_0^1x^2\\left(1-x\\right)^3\\,dx',
   {
-    note: 'ψ(x) — the digamma function, Γ′(x)/Γ(x); ψ(n, x) is its n-th derivative (polygamma). Type \\psi (or digamma).',
+    note: 'ψ(x) — the digamma function, Γ′(x)/Γ(x); ψ(n, x) is its n-th derivative (polygamma). Type ψ(x) (\\psi, which asks first, since ψ(x) is often a wavefunction) or digamma(x).',
   },
   '\\psi\\left(1\\right)',
   '\\psi\\left(1,1\\right)',
@@ -336,7 +345,7 @@ export const DOCUMENTATION: readonly Entry[] = [
 
   { note: '## Fresnel integrals' },
   {
-    note: 'S(x) = ∫₀ˣ sin(πt²/2) dt and C(x) = ∫₀ˣ cos(πt²/2) dt. Type fresnelS(x) and fresnelC(x); results show as S(x) and C(x).',
+    note: 'S(x) = ∫₀ˣ sin(πt²/2) dt and C(x) = ∫₀ˣ cos(πt²/2) dt. Type S(x) and C(x), or fresnelS(x) and fresnelC(x).',
   },
   'fresnelS(1)',
   'fresnelC(1)',
@@ -368,17 +377,18 @@ export const DOCUMENTATION: readonly Entry[] = [
 
   { note: '## Lambert W function' },
   {
-    note: 'W(x) — the solution w of w·eʷ = x. LambertW(x) is the principal branch; LambertW(x, k) chooses branch k.',
+    note: 'W(x) — the solution w of w·eʷ = x. W(x) or LambertW(x) is the principal branch; LambertW(x, k) chooses branch k.',
   },
   'LambertW(0)',
   'LambertW(1)',
   'LambertW(e)',
   'LambertW(-\\frac{1}{e},-1)',
+  'W\\left(1\\right)',
   ['xe^{x}=2', 'solve'],
 
   { note: '## Bessel functions' },
   {
-    note: 'J_n(x) and Y_n(x) — Bessel functions of the first and second kind; I_n(x) and K_n(x) — the modified Bessel functions. Type besselJ(n,x), besselY(n,x), besselI(n,x) and besselK(n,x), or with the order as a subscript: besselJ_n(x). Results show as J_n(x), Y_n(x), I_n(x), K_n(x).',
+    note: 'J_n(x) and Y_n(x) — Bessel functions of the first and second kind; I_n(x) and K_n(x) — the modified Bessel functions. Type them as J_n(x), Y_n(x), I_n(x) and K_n(x), or by name: besselJ(n,x), besselY(n,x), besselI(n,x) and besselK(n,x), also with the order as a subscript: besselJ_n(x).',
   },
   'besselJ(0,1)',
   'besselJ_1(2)',
@@ -386,6 +396,7 @@ export const DOCUMENTATION: readonly Entry[] = [
   'besselY(0,1)',
   'besselI(0,1)',
   'besselK(0,1)',
+  'Y_{0}\\left(1\\right)+I_{0}\\left(1\\right)+K_{0}\\left(1\\right)',
   '\\frac{d}{dx}besselJ(0,x)',
 
   { note: '## Airy functions' },
@@ -397,13 +408,14 @@ export const DOCUMENTATION: readonly Entry[] = [
 
   { note: '## Elliptic integrals' },
   {
-    note: 'K(m) and E(m) — complete elliptic integrals of the first and second kind (parameter m = k²). E(φ, m) is the incomplete integral of the second kind. Type ellipticK(m) and ellipticE(m).',
+    note: 'K(m) and E(m) — complete elliptic integrals of the first and second kind (parameter m = k²). E(φ, m) is the incomplete integral of the second kind. Type K(m) and E(m), or ellipticK(m) and ellipticE(m).',
   },
   'ellipticK(0)',
   'ellipticK(\\frac{1}{2})',
   'ellipticE(0)',
   'ellipticE(1)',
   'ellipticE(\\frac{\\pi}{4},\\frac{1}{2})',
+  'K\\left(\\frac{1}{2}\\right)+E\\left(\\frac{1}{2}\\right)',
 
   { note: '## Results beyond the built-ins' },
   {
@@ -657,8 +669,19 @@ export function documentationDoc(): Doc {
   let doc: Doc = {
     version: 1,
     rows: [],
-    // The built-in sequences that start as names (C_n, …) are chosen, to show them working.
-    interpretations: { C: 'catalan', L: 'lucas', H: 'harmonic', B: 'bernoulli' },
+    // The built-in sequences that start as names (C_n, …) and the special functions in textbook
+    // notation that ask (S(x), J_n(x), …) are chosen, to show them working.
+    interpretations: {
+      C: 'catalan',
+      L: 'lucas',
+      H: 'harmonic',
+      B: 'bernoulli',
+      ...Object.fromEntries(
+        ['\\gamma()', '\\psi()', 'S()', 'C()', 'W()', 'B()', 'K()', 'E()']
+          .concat(['J_()', 'Y_()', 'I_()', 'K_()'])
+          .map((key) => [key, 'function']),
+      ),
+    },
     nextOutputLabel: 1,
   };
   // The last row added: inserting after it keeps later entries in the same folder.

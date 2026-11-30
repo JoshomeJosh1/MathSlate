@@ -6,7 +6,11 @@ import { bracketOnlyShortcuts, functionMacros } from '../../core/decorate';
 import type { RowView } from '../../core/engine';
 import type { InputRow } from '../../document/model';
 import { commands, type Command } from '../../registries/commands';
-import { findInterpretation, type Interpretation } from '../../registries/interpretations';
+import {
+  interpretationByKey,
+  interpretationKey,
+  type Interpretation,
+} from '../../registries/interpretations';
 import { MathEditor, type EditorKeyAction, type MathEditorHandle } from '../editor';
 import { CommandPalette, type PaletteMode } from './CommandPalette';
 import { NoteEditor } from './NoteEditor';
@@ -56,11 +60,16 @@ interface Props {
   /** Puts the caret back in the row (after the command palette closes). */
   onReturnFocus: () => void;
   onPromote: (latexRows: string[]) => void;
-  /** Subscripted letters this row asks about (the first row using one the document has not decided). */
+  /**
+   * Notation this row asks about (C_n, S(x)): the first row using one the document has not
+   * decided.
+   */
   sequencePrompts: readonly Interpretation[];
-  /** The document's choices of meaning, by symbol. */
+  /** The document's choices of meaning, by interpretation key. */
   choices: Readonly<Record<string, string>>;
-  onChooseInterpretation: (symbol: string, optionId: string) => void;
+  onChooseInterpretation: (key: string, optionId: string) => void;
+  /** Special functions results print by full name (see core/specialNotation.ts). */
+  fullNames: ReadonlySet<string>;
 }
 
 /**
@@ -80,18 +89,19 @@ export function RowItem(props: Props) {
   } = useSortable({ id: row.id, transition: { duration: 150, easing: 'ease-out' } });
   /** The command palette, when open: adding a command, or editing an output's arguments. */
   const [palette, setPalette] = useState<(PaletteMode & { outputId?: string }) | null>(null);
-  /** A sequence badge was clicked: its letter's choice is shown again. */
+  /** A badge was clicked: the choice for its notation (interpretation key) is shown again. */
   const [choosing, setChoosing] = useState<string | null>(null);
-  // Subscripted letters this row reads with a built-in meaning (p_5, C_3), and the option used.
-  const sequenceUses = [...(view?.analysis.interpretations ?? [])].flatMap(([symbol, option]) => {
-    const interpretation = findInterpretation(symbol, 'subscripted');
-    return interpretation ? [{ interpretation, option }] : [];
+  // Notation this row reads with a built-in meaning or asked about (p_5, C_3, S(x)), and the
+  // option used. Constants (e, i, π) have no badge.
+  const sequenceUses = [...(view?.analysis.interpretations ?? [])].flatMap(([key, option]) => {
+    const interpretation = interpretationByKey(key);
+    return interpretation && interpretation.form !== 'bare' ? [{ interpretation, option }] : [];
   });
   const prompts = [
     ...props.sequencePrompts,
     ...sequenceUses
       .map((u) => u.interpretation)
-      .filter((i) => i.symbol === choosing && !props.sequencePrompts.includes(i)),
+      .filter((i) => interpretationKey(i) === choosing && !props.sequencePrompts.includes(i)),
   ];
   const closePalette = () => {
     setPalette(null);
@@ -174,12 +184,13 @@ export function RowItem(props: Props) {
         {isMath &&
           sequenceUses.map(({ interpretation, option }) => (
             <SequenceBadge
-              key={interpretation.symbol}
+              key={interpretationKey(interpretation)}
               interpretation={interpretation}
               optionId={option}
-              chosen={interpretation.symbol in props.choices}
+              chosen={interpretationKey(interpretation) in props.choices}
               onClick={() => {
-                setChoosing((c) => (c === interpretation.symbol ? null : interpretation.symbol));
+                const key = interpretationKey(interpretation);
+                setChoosing((c) => (c === key ? null : key));
               }}
             />
           ))}
@@ -203,11 +214,11 @@ export function RowItem(props: Props) {
       {isMath &&
         prompts.map((interpretation) => (
           <SequencePrompt
-            key={interpretation.symbol}
+            key={interpretationKey(interpretation)}
             interpretation={interpretation}
-            chosen={props.choices[interpretation.symbol]}
+            chosen={props.choices[interpretationKey(interpretation)]}
             onChoose={(optionId) => {
-              props.onChooseInterpretation(interpretation.symbol, optionId);
+              props.onChooseInterpretation(interpretationKey(interpretation), optionId);
               setChoosing(null);
             }}
           />
@@ -233,6 +244,7 @@ export function RowItem(props: Props) {
           <OutputRow
             key={o.id}
             output={o}
+            fullNames={props.fullNames}
             onPromote={props.onPromote}
             {...(o.commandId === 'auto'
               ? {}

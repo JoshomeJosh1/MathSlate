@@ -1,10 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { printStatement } from '../parser/printLatex';
+import { printStatement, withFullFunctionNames } from '../parser/printLatex';
 import { statementToSexpr } from '../parser/sexpr';
+import { interpretationKey, interpretations } from '../registries/interpretations';
 import { analyzeRows } from './analyze';
+import { decorateLatex } from './decorate';
+
+/** A document that chose every textbook notation to mean its special function. */
+const FUNCTIONS: Record<string, string> = Object.fromEntries(
+  interpretations
+    .filter((i) => i.form === 'applied' || i.form === 'appliedSubscripted')
+    .map((i) => [interpretationKey(i), 'function']),
+);
+
+function analyzeIn(choices: Record<string, string>, latex: string[]) {
+  return analyzeRows(
+    latex.map((l, i) => ({ id: `r${i}`, latex: l })),
+    { interpretationChoices: choices },
+  );
+}
+
+function lastIn(choices: Record<string, string>, ...latex: string[]): string {
+  const r = analyzeIn(choices, latex).at(-1);
+  if (!r) return '?';
+  if (r.error) return `!${r.error.message}`;
+  return r.statement ? statementToSexpr(r.statement) : '?';
+}
 
 function last(...latex: string[]): string {
-  const r = analyzeRows(latex.map((l, i) => ({ id: `r${i}`, latex: l }))).at(-1);
+  const r = analyzeIn(FUNCTIONS, latex).at(-1);
   if (!r) return '?';
   if (r.error) return `!${r.error.message}`;
   return r.statement ? statementToSexpr(r.statement) : '?';
@@ -41,8 +64,7 @@ describe('special functions', () => {
     ['2\\zeta', '(* 2 \\zeta)'],
     ['\\Gamma+1', '(+ \\Gamma 1)'],
     ['Si', '(* S #i)'],
-    ['C\\left(x+1\\right)', '(* C (+ x 1))'],
-    ['S\\left(x\\right)', '(* S x)'],
+    ['C\\left(x+1\\right)', '(fresnelC (+ x 1))'], // when the document chose Fresnel C
     ['\\operatorname{S}', 'S'],
     // Inverse hyperbolic functions: ISO names, "arc" spellings, and ^{-1}
     ['arcoth(2)+arsech(x)+arcsch(x)', '(+ (+ (arcoth 2) (arsech x)) (arcsch x))'],
@@ -65,10 +87,10 @@ describe('special functions', () => {
     'Li_2(x)+erf(x)+Si(x)+LambertW(x)',
     'Beta(2,3)+\\psi\\left(1,x\\right)',
   ])('round-trips %s in conventional notation', (input) => {
-    const [first] = analyzeRows([{ id: 'r', latex: input }]);
+    const [first] = analyzeIn(FUNCTIONS, [input]);
     if (!first?.statement) throw new Error(first?.error?.message ?? 'no statement');
     const printed = printStatement(first.statement);
-    const [again] = analyzeRows([{ id: 'r', latex: printed }]);
+    const [again] = analyzeIn(FUNCTIONS, [printed]);
     expect(again?.error?.message).toBeUndefined();
     expect(again?.statement && statementToSexpr(again.statement)).toBe(
       statementToSexpr(first.statement),
@@ -88,6 +110,82 @@ describe('special functions', () => {
     expect(print('\\cosh x')).toBe('\\cosh\\left(x\\right)');
     expect(print('\\sech x+arsinh(x)')).toBe(
       '\\operatorname{sech}\\left(x\\right)+\\operatorname{arsinh}\\left(x\\right)',
+    );
+  });
+});
+
+describe('textbook notation as interpretations', () => {
+  const NONE = {};
+
+  it.each([
+    // Undecided: a product, as typed, and the row records the question.
+    ['S\\left(x\\right)', '(* S x)', 'S()', 'variable'],
+    ['\\operatorname{S}\\left(x\\right)', '(* S x)', 'S()', 'variable'],
+    ['\\psi\\left(x\\right)', '(* \\psi x)', '\\psi()', 'variable'],
+    ['\\gamma\\left(s,x\\right)', '(* \\gamma (tuple s x))', '\\gamma()', 'variable'],
+    ['J_{0}\\left(x\\right)', '(* J_{0} x)', 'J_()', 'variable'],
+    // Γ and ζ are functions without asking.
+    ['\\Gamma\\left(x\\right)', '(gamma x)', '\\Gamma()', 'function'],
+    ['\\zeta\\left(2\\right)', '(zeta 2)', '\\zeta()', 'function'],
+  ])('%s undecided → %s', (latex, sexpr, key, option) => {
+    const [r] = analyzeIn(NONE, [latex]);
+    expect(r?.statement && statementToSexpr(r.statement)).toBe(sexpr);
+    expect(r?.interpretations.get(key)).toBe(option);
+  });
+
+  it('asks only when the argument count fits', () => {
+    const [beta] = analyzeIn(NONE, ['B\\left(x+1\\right)']);
+    expect(beta?.interpretations.size).toBe(0);
+    const [gamma] = analyzeIn(NONE, ['\\gamma\\left(x\\right)']);
+    expect(gamma?.interpretations.size).toBe(0);
+    expect(lastIn(FUNCTIONS, '\\gamma\\left(x\\right)')).toBe('(* \\gamma x)');
+  });
+
+  it('lets a definition win', () => {
+    expect(lastIn(FUNCTIONS, 'S=5', 'S\\left(x\\right)')).toBe('(* S x)');
+    expect(lastIn(NONE, 'S(t)=t^2', 'S\\left(3\\right)')).toBe('(S 3)');
+    const [, use] = analyzeIn(NONE, ['W=2', 'W\\left(x\\right)']);
+    expect(use?.interpretations.size).toBe(0);
+  });
+
+  it('keeps C(x) (Fresnel) and C_n (Catalan) as separate choices', () => {
+    const choices = { 'C()': 'function', C: 'catalan' };
+    expect(lastIn(choices, 'C\\left(x\\right)+C_{3}')).toBe('(+ (fresnelC x) (_ C 3))');
+    expect(lastIn({ 'C()': 'function' }, 'C\\left(x\\right)+C_{3}')).toBe('(+ (fresnelC x) C_{3})');
+  });
+
+  it('reads an applied special function on the left as an equation', () => {
+    expect(lastIn(NONE, '\\Gamma(x)=7')).toBe('(= (gamma x) 7)');
+    expect(lastIn(FUNCTIONS, 'S(x)=\\frac12')).toBe('(= (fresnelS x) (/ 1 2))');
+    expect(analyzeIn(NONE, ['S(x)=x^2'])[0]?.defines).toBe('S');
+  });
+
+  it('spells a letter read as a special function upright, and only then', () => {
+    const decorate = (choices: Record<string, string>, latex: string) => {
+      const [r] = analyzeIn(choices, [latex]);
+      return r ? decorateLatex(latex, r.names, r.rewrites) : '?';
+    };
+    expect(decorate(FUNCTIONS, 'S\\left(x\\right)')).toBe('\\operatorname{S}\\left(x\\right)');
+    expect(decorate(FUNCTIONS, 'J_{0}\\left(x\\right)')).toBe(
+      '\\operatorname{J}_{0}\\left(x\\right)',
+    );
+    expect(decorate(NONE, '\\operatorname{S}\\left(x\\right)')).toBe('S\\left(x\\right)');
+    expect(decorate(FUNCTIONS, '\\operatorname{S}')).toBe('S');
+  });
+
+  it('prints full names where the document reads the symbol as something else', () => {
+    const [r] = analyzeRows([{ id: 'r', latex: 'fresnelS(x)+besselJ(0,x)+gamma(x)' }]);
+    if (!r?.statement) throw new Error('no statement');
+    const statement = r.statement;
+    const printed = withFullFunctionNames(new Set(['fresnelS', 'besselJ', 'gamma']), () =>
+      printStatement(statement),
+    );
+    expect(printed).toBe(
+      '\\operatorname{fresnelS}\\left(x\\right)+\\operatorname{besselJ}_{0}\\left(x\\right)+\\operatorname{gamma}\\left(x\\right)',
+    );
+    // …which reads back as the functions whatever the document chose.
+    expect(lastIn({ 'S()': 'variable' }, printed)).toBe(
+      '(+ (+ (fresnelS x) (besselJ 0 x)) (gamma x))',
     );
   });
 });

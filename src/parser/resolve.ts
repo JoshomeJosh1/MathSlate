@@ -12,7 +12,6 @@ import type { Cst } from './cst';
 import type { DefinitionShape } from './definitions';
 import { children, subscriptText } from './definitions';
 import { MathError, spanOf, type Span } from './errors';
-import { functionAliasKey } from './functionNames';
 import { isCallable, isSequence, type SymbolInfo, type SymbolTable } from './symbols';
 import { INLINE_MATRIX } from './parser';
 import { OPERATORNAME_ONLY } from './lexer';
@@ -34,17 +33,27 @@ import { parseUnitText, unitText } from './units';
 
 /** What an undefined symbol means, as decided by the symbol-interpretation registry. */
 export type InterpretedMeaning =
-  { kind: 'constant'; id: ConstantId } | { kind: 'sequence' } | { kind: 'variable' };
+  | { kind: 'constant'; id: ConstantId }
+  | { kind: 'sequence' }
+  /** A call of this built-in function (S(x) → fresnelS(x)). */
+  | { kind: 'function'; name: string }
+  | { kind: 'variable' };
+
+/** How an undefined symbol is used: alone, subscripted, or followed by brackets. */
+export type InterpretedForm = 'bare' | 'subscripted' | 'applied' | 'appliedSubscripted';
 
 export interface ResolveOptions {
   /**
    * Meaning for a symbol the document does not define: bare (`e`, `i`, `\pi`) or subscripted
-   * (`p_5` → primes). `optionId` identifies the choice, recorded per row for prompts and badges.
+   * (`p_5` → primes), or followed by brackets holding `args` arguments (`S(x)` → Fresnel S, the
+   * subscript of `J_n(x)` not counted). `key` and `optionId` identify the choice, recorded per row
+   * for prompts and badges.
    */
   interpret?: (
     symbol: string,
-    form: 'bare' | 'subscripted',
-  ) => { meaning: InterpretedMeaning; optionId: string } | undefined;
+    form: InterpretedForm,
+    args?: number,
+  ) => { meaning: InterpretedMeaning; optionId: string; key: string } | undefined;
   /** Whether a unit symbol exists (`km`, `N`, `µs`); from the units registry. */
   isUnit?: (symbol: string) => boolean;
 }
@@ -68,16 +77,17 @@ export interface NameOccurrence {
    * 'user': defined in the document (or a local); 'builtin': a built-in function; 'none':
    * unknown; 'subscript': a multi-letter subscript that is part of a name (v_{max}), always
    * shown upright as typographic convention; 'differential': the d of dx / d/dx in recognised
-   * calculus notation, shown upright.
+   * calculus notation, shown upright; 'special': a letter read as a special function (S(x),
+   * J_n(x)), shown upright as \operatorname{S}.
    */
-  known: 'user' | 'builtin' | 'none' | 'subscript' | 'differential';
+  known: 'user' | 'builtin' | 'none' | 'subscript' | 'differential' | 'special';
 }
 
 export interface ResolvedRow {
   statement: Statement;
   /** Keys of non-local, non-builtin symbols this row reads (for the dependency graph). */
   refs: Set<string>;
-  /** Interpretations applied while resolving: symbol → option id. */
+  /** Interpretations applied while resolving: interpretation key → option id. */
   interpretations: Map<string, string>;
   /** Multi-letter names in the source, for upright display of recognised names. */
   names: NameOccurrence[];
@@ -463,13 +473,9 @@ class Resolver {
       throw new MathError(`Unknown command "\\${base}"`, f.core.span);
     }
     if (/^[A-Za-z]{2,}$/.test(base)) this.recordName(base, f, next, scope);
-    // Special functions by their LaTeX spelling: \operatorname{S}(x), \operatorname{J}_{n}(x).
-    if (f.core.type === 'opname' && f.core.operator) {
-      const alias = scope.lookup(functionAliasKey(`\\operatorname{${base}}`, f.sub !== undefined));
-      if (isCallable(alias) && isParenGroup(next)) {
-        return this.finishName(makeName(base), alias, f, next, scope, span, f.sub);
-      }
-    }
+    // Special functions in textbook notation: S(x), \operatorname{S}(x), J_n(x), \Gamma(x).
+    const special = this.specialFunction(f, base, next, scope);
+    if (special) return special;
     if (f.sub) {
       const subText = subscriptText(f.sub);
       if (subText !== null) {
@@ -729,11 +735,48 @@ class Resolver {
     this.names.push({ key: base, span: f.core.span, known });
   }
 
-  private interpret(symbol: string, form: 'bare' | 'subscripted'): InterpretedMeaning | undefined {
-    const result = this.options.interpret?.(symbol, form);
+  private interpret(
+    symbol: string,
+    form: InterpretedForm,
+    args?: number,
+  ): InterpretedMeaning | undefined {
+    const result = this.options.interpret?.(symbol, form, args);
     if (!result) return undefined;
-    this.interpretations.set(symbol, result.optionId);
+    this.interpretations.set(result.key, result.optionId);
     return result.meaning;
+  }
+
+  /**
+   * A single letter (S, \operatorname{S}, \Gamma) followed by brackets that the document does
+   * not define: the interpretation registry may read it as a special function (S(x) → Fresnel
+   * S, J_n(x) → Bessel J). A single upright letter that is not one goes back to italic.
+   */
+  private specialFunction(
+    f: Factor,
+    base: string,
+    next: Factor | undefined,
+    scope: SymbolTable,
+  ): { expr: Expr; consumedNext: boolean } | null {
+    if (!/^(?:[A-Za-z]|\\[A-Za-z]+)$/.test(base)) return null;
+    const latin = /^[A-Za-z]$/.test(base);
+    const notSpecial = () => {
+      if (latin && f.core.type === 'opname') {
+        this.names.push({ key: base, span: f.core.span, known: 'none' });
+      }
+      return null;
+    };
+    if (!isParenGroup(next) || next?.core.type !== 'group') return notSpecial();
+    const subText = f.sub ? subscriptText(f.sub) : null;
+    const defined =
+      scope.lookup(base) ??
+      (subText !== null ? scope.lookup(nameKey(makeName(base, subText))) : undefined);
+    const form = f.sub ? 'appliedSubscripted' : 'applied';
+    const meaning = defined ? undefined : this.interpret(base, form, next.core.items.length);
+    const info = meaning?.kind === 'function' ? scope.lookup(meaning.name) : undefined;
+    if (meaning?.kind !== 'function' || !isCallable(info)) return notSpecial();
+    if (latin) this.names.push({ key: base, span: f.core.span, known: 'special' });
+    const span = spanOf(f.core.span, f.sub?.span ?? f.core.span);
+    return this.finishName(makeName(meaning.name), info, f, next, scope, span, f.sub);
   }
 
   private ref(key: string, info: SymbolInfo): void {

@@ -1,8 +1,9 @@
 /**
- * How built-in functions are spelled in LaTeX when that is not `\name` (sin, log, …) or
- * `\operatorname{name}`: special functions have conventional names like Γ(x), S(x), J_n(x).
- * The parser reads these spellings back (via alias symbols built in core/builtinScope.ts), so
- * printed results round-trip.
+ * How results print built-in functions when that is not `\name` (sin, log, …) or
+ * `\operatorname{name}`: special functions have textbook names like Γ(x), S(x), J_n(x). A
+ * document reads them back through interpretations (registries/interpretations/defs/
+ * specialFunctions.ts, which must cover every entry here); where it reads one as something else,
+ * results use the full name instead (`withFullFunctionNames` in printLatex.ts).
  */
 export const FUNCTION_LATEX: Readonly<Record<string, string>> = {
   gamma: '\\Gamma',
@@ -29,11 +30,3 @@ export const SUBSCRIPT_FIRST: ReadonlySet<string> = new Set([
   'besselK',
   'Li',
 ]);
-
-/**
- * Symbol-table key under which a LaTeX spelling is looked up. Subscripted spellings get a
- * trailing "_" so that \operatorname{K}(m) (elliptic K) and \operatorname{K}_n(x) (Bessel K) differ.
- */
-export function functionAliasKey(latex: string, subscripted: boolean): string {
-  return subscripted ? `${latex}_` : latex;
-}

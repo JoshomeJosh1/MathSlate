@@ -16,7 +16,13 @@ import {
   type ResolveOptions,
   type Rewrite,
 } from '../parser/resolve';
-import { interpretations, meaningOf } from '../registries/interpretations';
+import {
+  functionOption,
+  interpretationKey,
+  interpretations,
+  meaningOf,
+} from '../registries/interpretations';
+import { builtinFunctions } from '../registries/builtins/functions';
 import { isUnitSymbol } from './units';
 import { SymbolTable, type SymbolInfo } from '../parser/symbols';
 import { ANS, OUT, createBuiltinScope } from './builtinScope';
@@ -42,7 +48,7 @@ export interface RowAnalysis {
   defines: string | null;
   /** User symbol keys this row reads. */
   refs: string[];
-  /** Symbol interpretations this row relied on: symbol → option id. */
+  /** Symbol interpretations this row relied on: interpretation key → option id. */
   interpretations: Map<string, string>;
   /** Multi-letter names in the source and whether they are recognised (for upright display). */
   names: NameOccurrence[];
@@ -51,7 +57,10 @@ export interface RowAnalysis {
 }
 
 export interface AnalyzeOptions {
-  /** The document's interpretation choices: symbol → option id (missing = registry default). */
+  /**
+   * The document's interpretation choices: interpretation key → option id (missing = registry
+   * default).
+   */
   interpretationChoices?: Readonly<Record<string, string>>;
 }
 
@@ -101,9 +110,15 @@ function analyze(
   { interpretationChoices = {} }: AnalyzeOptions,
 ): { rows: RowAnalysis[]; table: SymbolTable; resolveOptions: ResolveOptions } {
   const options: ResolveOptions = {
-    interpret: (symbol, form) => {
+    interpret: (symbol, form, args) => {
       const found = meaningOf(symbol, form, interpretationChoices);
-      return found && { meaning: found.meaning, optionId: found.option.id };
+      if (!found) return undefined;
+      // S(x) only stands for a function with that many arguments (B(x) is never the beta function).
+      const fn = functionOption(found.interpretation);
+      if (fn && !fitsArity(fn.meaning.name, (args ?? 0) + (form === 'appliedSubscripted' ? 1 : 0)))
+        return undefined;
+      const key = interpretationKey(found.interpretation);
+      return { meaning: found.meaning, optionId: found.option.id, key };
     },
     isUnit: isUnitSymbol,
   };
@@ -122,7 +137,9 @@ function analyze(
   // left (sin(x) = 1/2) is an equation, not a new sin.
   const shapes = parsed.map((p) => {
     const shape = p.error ? null : definitionShape(p.cst);
-    return shape?.head.kind === 'func' && isBuiltinFunction(nameKey(shape.head.name))
+    const head = shape?.head;
+    return head?.kind === 'func' &&
+      (isBuiltinFunction(nameKey(head.name)) || appliesSpecialFunction(head, interpretationChoices))
       ? null
       : shape;
   });
@@ -254,6 +271,25 @@ function buildTable(
     }
   });
   return new SymbolTable(entries, builtinScope);
+}
+
+function fitsArity(fn: string, args: number): boolean {
+  const arity = builtinFunctions.get(fn)?.arity;
+  return !!arity && args >= arity[0] && args <= arity[1];
+}
+
+/**
+ * Whether a function head (`S(x) = …`, `\Gamma(x) = 7`) applies a special function the document
+ * reads that notation as: then the row is an equation, as for `sin(x) = 1/2`.
+ */
+function appliesSpecialFunction(
+  head: DefinitionHead & { kind: 'func' },
+  choices: Readonly<Record<string, string>>,
+): boolean {
+  const form = head.name.sub === undefined ? 'applied' : 'appliedSubscripted';
+  const found = meaningOf(head.name.base, form, choices);
+  if (found?.meaning.kind !== 'function') return false;
+  return fitsArity(found.meaning.name, head.params.length + (form === 'applied' ? 0 : 1));
 }
 
 function isBuiltinFunction(key: string): boolean {

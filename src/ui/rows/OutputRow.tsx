@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { CasValue } from '../../cas/types';
 import type { OutputView } from '../../core/engine';
 import { printName } from '../../parser/printLatex';
+import { notationNotes, respell } from '../../core/specialNotation';
+import { builtinFunctions } from '../../registries/builtins/functions';
 import { MathView } from '../editor';
 import { usePreferences } from '../../app/preferences';
 import { promotableLatex, shownValue } from './promote';
@@ -9,6 +11,8 @@ import { RESULT_ROWS_TYPE } from './resultDrop';
 
 interface Props {
   output: OutputView;
+  /** Special functions to print by full name (the document reads their symbol otherwise). */
+  fullNames: ReadonlySet<string>;
   /** Copy the result into new input row(s) below. Absent when the value cannot be promoted. */
   onPromote?: (latexRows: string[]) => void;
   /** Remove an attached command output (auto outputs cannot be removed). */
@@ -83,9 +87,13 @@ function CopyButton({ value }: { value: CasValue }) {
   );
 }
 
-export function OutputRow({ output, onPromote, onRemove, onEditArgs }: Props) {
+const describe = (fn: string) => builtinFunctions.get(fn)?.description ?? fn;
+
+export function OutputRow({ output, fullNames, onPromote, onRemove, onEditArgs }: Props) {
   const { decimals } = usePreferences();
-  const value = output.value && shownValue(output.value, decimals);
+  const value = output.value && shownValue(respell(output.value, fullNames), decimals);
+  // "S = fresnelS": what a textbook symbol in the result stands for, and its name to type.
+  const notes = value && output.state === 'ok' ? notationNotes(value, fullNames, describe) : [];
   const promotable = promotableLatex(value);
   const draggable = !!onPromote && promotable.length > 0 && output.state === 'ok';
   return (
@@ -136,6 +144,15 @@ export function OutputRow({ output, onPromote, onRemove, onEditArgs }: Props) {
         ) : (
           <span className="muted">computing…</span>
         )}
+        {notes.map((n) => (
+          <span
+            key={n.name}
+            className="output-notation"
+            title={`${n.symbol} is ${n.description}; type ${n.name}(…) or ${n.symbol}(…)`}
+          >
+            {n.symbol} = {n.name}
+          </span>
+        ))}
         {output.state === 'ok' && output.provisional && output.backend && (
           <span className="output-backend" title="Preliminary result while SymPy loads">
             via {output.backend}

@@ -18,7 +18,7 @@ export interface SymbolInfo {
   subscriptArg?: 'first' | 'last';
   /** Only callable when followed by parentheses; otherwise the name is an ordinary symbol. */
   callOnly?: boolean;
-  /** For alias symbols (\Gamma, \operatorname{S}): the built-in function they name. */
+  /** For alias symbols (arccosh): the built-in function they name. */
   canonical?: string;
 }
 

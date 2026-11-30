@@ -236,9 +236,7 @@ describe('tidy results', { timeout: 60_000 }, () => {
   it('evaluates what SymPy leaves as written', async () => {
     expect(await last(['\\sinh(\\ln 2)'])).toEqual(['\\frac{3}{4} ≈ 0.75']);
     expect(await last(['\\cosh(\\ln 3)'])).toEqual(['\\frac{5}{3} ≈ 1.66666666666667']);
-    expect(await last(['\\operatorname{B}(\\frac12,\\frac12)'])).toEqual([
-      '\\pi ≈ 3.14159265358979',
-    ]);
+    expect(await last(['Beta(\\frac12,\\frac12)'])).toEqual(['\\pi ≈ 3.14159265358979']);
     expect(await last(['\\sqrt{3+2\\sqrt2}'])).toEqual(['1+\\sqrt{2} ≈ 2.41421356237309']);
   });
 
@@ -487,7 +485,7 @@ describe('special functions with SymPy', { timeout: 60_000 }, () => {
     expect(hyper).toContain('{}_{2}F_{1}');
     expect(hyper).toContain('≈ 1.11144');
     // ψ(1) = −γ (Euler–Mascheroni constant), shown with SymPy's notation.
-    const [eulerGamma] = await last(['\\psi\\left(1\\right)']);
+    const [eulerGamma] = await last(['digamma(1)']);
     expect(eulerGamma).toContain('\\gamma');
     expect(eulerGamma).toContain('≈ -0.577215664901533');
   });

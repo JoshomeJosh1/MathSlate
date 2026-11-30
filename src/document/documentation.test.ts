@@ -5,7 +5,7 @@ import { nameKey, type Expr, type Statement } from '../parser/ast';
 import { commands } from '../registries/commands';
 import { builtinFunctions } from '../registries/builtins/functions';
 import { builtinSequences } from '../registries/builtins/sequences';
-import { interpretations } from '../registries/interpretations';
+import { interpretationKey, interpretations } from '../registries/interpretations';
 import { documentationDoc } from './documentation';
 
 /** Everything the documentation demonstrates, collected from the rows' ASTs. */
@@ -112,9 +112,9 @@ describe('documentation slate', () => {
     expect(missing).toEqual([]);
   });
 
-  it('demonstrates every symbol interpretation (constants and built-in sequences)', () => {
+  it('demonstrates every symbol interpretation (constants, built-in sequences, textbook notation)', () => {
     const used = new Set(analyses.flatMap((a) => [...a.interpretations.keys()]));
-    const missing = interpretations.map((i) => i.symbol).filter((s) => !used.has(s));
+    const missing = interpretations.map(interpretationKey).filter((s) => !used.has(s));
     expect(missing).toEqual([]);
     for (const id of ['pi', 'e', 'i', 'infinity']) expect(seen.kinds).toContain(`constant:${id}`);
   });
