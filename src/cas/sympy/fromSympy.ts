@@ -1,5 +1,4 @@
 import { makeName, type ConstantId, type Expr, type Name, type RelOp } from '../../parser/ast';
-import { logBases } from '../logBases';
 import type { MulForm } from '../../parser/cst';
 import { printLatex } from '../../parser/printLatex';
 import type { CasExpr, CasValue } from '../types';
@@ -159,8 +158,7 @@ function chainRelations(items: SympyTree[]): Expr | null {
 }
 
 function casExpr(v: SympyValueJson): CasExpr {
-  const tree = v.tree ? treeToExpr(v.tree) : null;
-  const expr = tree && logBases(tree);
+  const expr = v.tree ? treeToExpr(v.tree) : null;
   return { expr, latex: expr ? printLatex(expr) : v.latex };
 }
 

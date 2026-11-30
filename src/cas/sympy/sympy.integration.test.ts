@@ -233,15 +233,17 @@ describe('ans and out_k with SymPy', { timeout: 60_000 }, () => {
 });
 
 describe('tidy results', { timeout: 60_000 }, () => {
-  it('writes logarithms to other bases as log_b, not quotients of ln', async () => {
-    expect(await last(['a=2', '\\log_a x'])).toEqual(['\\log_{2}\\left(x\\right)']);
-    expect(await last(['\\log 2'])).toEqual(['\\log\\left(2\\right) ≈ 0.301029995663981']);
-    expect(await last(['\\int\\log_2 x\\,dx'])).toEqual([
-      'x\\log_{2}\\left(x\\right)-\\frac{x}{\\ln\\left(2\\right)}',
+  it('reads log with a letter base, and log as ln where the slate chose so', async () => {
+    expect(await last(['a=2', '\\log_a x'])).toEqual([
+      '\\frac{\\ln\\left(x\\right)}{\\ln\\left(2\\right)}',
     ]);
-    expect(await last([['\\log x', 'derivative']])).toEqual([
-      'derivative: \\frac{1}{x\\ln\\left(10\\right)}',
-    ]);
+    const doc = { ...makeDoc(['\\log 2']), interpretations: { 'log()': 'ln' } };
+    const engine = new Engine(backend(), { debounceMs: 0 });
+    engine.update(doc);
+    await engine.settled();
+    const [row] = doc.rows;
+    const [out] = (row && engine.getSnapshot().rows.get(row.id)?.outputs) ?? [];
+    expect(out && render(out)).toBe('\\ln\\left(2\\right) ≈ 0.693147180559945');
   });
 
   it('evaluates what SymPy leaves as written', async () => {

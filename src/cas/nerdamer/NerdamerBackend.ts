@@ -13,7 +13,6 @@ import type {
   CasResult,
 } from '../types';
 import { parseNerdamerText, TextParseError } from './parseText';
-import { logBases } from '../logBases';
 import type { NerdamerReply } from './run';
 import { NerdamerUnsupported, serializeNerdamer, type NerdamerJob } from './serialize';
 import type { NerdamerWorkerApi } from './worker';
@@ -171,7 +170,7 @@ export function toResult(
   }
   let expr;
   try {
-    expr = logBases(parseNerdamerText(reply.text, names));
+    expr = parseNerdamerText(reply.text, names);
     // A 1×1 matrix (a row times a column) is the number in it, as with SymPy.
     const only = expr.kind === 'matrix' && expr.rows.length === 1 ? expr.rows[0] : undefined;
     if (only?.length === 1 && only[0]) expr = only[0];

@@ -11,8 +11,10 @@ import { MATRIX_TEMPLATE, VECTOR_TEMPLATE } from '../../core/completions';
  * Labels are text or HTML, never LaTeX templates (whose empty boxes rendered badly). Characters
  * are sent as typed keys (`key`), so they go through the same handling as a physical keyboard
  * (MathLiveEditor.tsx): shortcuts, subscript digits (x1 → x₁), matrix , and ;, and \ for the
- * command menu. Structures are inserted as LaTeX: `#?` is an empty box, `#@` the atom before the
- * caret (x then xʸ makes a power of x).
+ * command menu. Structures are inserted as LaTeX: `#?` is an empty box. Powers and subscripts
+ * are inserted as `^{…}` / `_{…}`, which attach to whatever is before the caret: x then xʸ is a
+ * power of x, log then xₙ a base. (Not `#@`, MathLive's atom before the caret: it skips function
+ * names, so log then xₙ gave an empty box with the subscript.)
  */
 
 type Key = string | Partial<VirtualKeyboardKeycap>;
@@ -46,10 +48,10 @@ const BACKSPACE = '[backspace]';
 const RETURN = '[return]';
 
 // Structures and symbols shared by the tabs.
-const power = insert('#@^{#?}', 'xʸ', {
+const power = insert('^{#?}', 'xʸ', {
   tooltip: 'Power',
-  shift: insert('#@_{#?}', 'xₙ'),
-  variants: [insert('#@^{2}', 'x²'), insert('#@_{#?}', 'xₙ'), insert('#@^{-1}', 'x⁻¹')],
+  shift: insert('_{#?}', 'xₙ', { tooltip: 'Subscript, or the base of log' }),
+  variants: [insert('^{2}', 'x²'), insert('_{#?}', 'xₙ'), insert('^{-1}', 'x⁻¹')],
 });
 const root = insert('\\sqrt{#?}', '√', {
   tooltip: 'Square root',
@@ -99,8 +101,8 @@ const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const SUBSCRIPT = '₀₁₂₃₄₅₆₇₈₉';
 /** Digits: shift makes the power xᵈ, long-press gives the power or the subscript xₐ. */
 const digit = (d: string): Key => {
-  const power = insert(`#@^{${d}}`, `x${SUPERSCRIPT[Number(d)]}`);
-  const sub = insert(`#@_{${d}}`, `x${SUBSCRIPT[Number(d)]}`);
+  const power = insert(`^{${d}}`, `x${SUPERSCRIPT[Number(d)]}`);
+  const sub = insert(`_{${d}}`, `x${SUBSCRIPT[Number(d)]}`);
   return typed(d, d, { shift: power, variants: [power, sub] });
 };
 

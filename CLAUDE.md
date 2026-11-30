@@ -160,9 +160,9 @@ Registries use Vite's `import.meta.glob('./defs/*.ts', { eager: true })`, so a n
   sin x · cos x); `\sin(x)^2` = (sin x)², `\sin^2 x` = (sin x)², `\sin^{-1} x` = arcsin x,
   `\log_2 8` = log(8, 2), any base (`\log_a x`, `\log_{b+1}(x)`). `\log x` is base 10, or ln if
   the document chose so (interpretation `log()`, `defs/logarithm.ts`: silent, the row badge
-  switches it; results then print base 10 as `\log_{10}`). Results turn quotients of natural
-  logarithms back into logarithms (`cas/logBases.ts`, both backends): ln x/ln 2 → log₂ x, ln 2/ln 10
-  → log 2.
+  switches it; a base-10 log in results then prints as `\log_{10}`). Results keep SymPy's
+  change of base: log₂ x → ln x / ln 2 (tried rewriting them back to log_b; the user preferred
+  ln/ln).
 - Calculus operators take their whole operand, through functions and powers of brackets:
   `\lim_{x\to0} x\ln x`, `\lim_{x\to\infty}(1+1/x)^x`, `\sum_{k=1}^{n} k^2 + 1` = (Σk²) + 1.
   - `\int f\,dx` / `\int_a^b f\,dx`: the integrand ends at the differential (`dx`, `\mathrm{d}x`,

@@ -204,7 +204,7 @@ export const DOCUMENTATION: readonly Entry[] = [
   '\\ln\\left(-1\\right)',
   '\\int\\frac{1}{x}\\,dx',
   {
-    note: 'log(x) — base-10 logarithm. log_b(x) or log(x, b) — base b: type log, then _ for the base (log_a(x) works with a letter too). Results use the same notation: log₂(x), not ln(x)/ln(2).',
+    note: 'log(x) — base-10 logarithm. log_b(x) or log(x, b) — base b: type log, then _ for the base (log_a(x) works with a letter too; it is also in the \\ menu).',
   },
   {
     note: 'If you read log(x) as the natural logarithm, click the “log(x) base-10 logarithm” badge on a row that uses it and choose natural logarithm: log(x) then means ln(x) in this slate, and results write base 10 as log₁₀.',
@@ -215,7 +215,6 @@ export const DOCUMENTATION: readonly Entry[] = [
   '\\log\\left(32,2\\right)',
   ['\\log_{\\sqrt{2}}4', 'simplify'],
   ['\\log_{a}\\left(x\\right)+\\log_{a}\\left(y\\right)', 'simplify'],
-  '\\int\\log_{2}\\left(x\\right)\\,dx',
 
   { note: '## Rounding and sign' },
   { note: 'floor(x) — the greatest integer ≤ x (rounds down).' },

@@ -71,6 +71,16 @@ function greekDescription(name: string): string {
   return `${capital ? 'Capital Greek' : 'Greek'} letter ${base}${name.startsWith('var') ? ' (variant)' : ''}`;
 }
 
+/** log with a base box to fill in (log_2 8, log_a x), listed right after log. */
+const LOG_BASE: LatexCompletion = {
+  name: 'loga',
+  latex: '\\log_{#?}',
+  display: '\\log_{a}',
+  description: 'Logarithm to base a: fill in the base, then type the argument',
+  group: 'Exponentials and logarithms',
+  wide: true,
+};
+
 /** Every completion, in display order: structures, Greek letters, then functions by group. */
 export function latexCompletions(): LatexCompletion[] {
   // Greek letters that also name a special function say so (Γ: "…; Γ(x) is the gamma function").
@@ -100,7 +110,8 @@ export function latexCompletions(): LatexCompletion[] {
       description: f.description,
       group: f.group ?? 'Functions',
       wide: true,
-    }));
+    }))
+    .flatMap((c) => (c.name === 'log' ? [c, LOG_BASE] : [c]));
   // Units, by group; typed by symbol (\km), or by name when the symbol is not plain letters (\ohm)
   // or already names something else (\minute: \min is the function).
   const taken = new Set([...STRUCTURES, ...greek, ...functions].map((c) => c.name));
