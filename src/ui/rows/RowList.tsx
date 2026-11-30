@@ -21,7 +21,8 @@ import { decoratedRow, functionShortcuts, nameShortcuts } from '../../core/decor
 import { docActions, docStore } from '../../document/docStore';
 import type { InputRow, RowId } from '../../document/model';
 import { useStore } from '../../document/store';
-import { findInterpretation, type Interpretation } from '../../registries/interpretations';
+import { adoptedChoices, fullNameFunctions } from '../../core/specialNotation';
+import { interpretationByKey, type Interpretation } from '../../registries/interpretations';
 import type { EditorKeyAction, MathEditorHandle } from '../editor';
 import { dropTarget, sameTarget, type DropTarget } from './dropTarget';
 import { RESULT_ROWS_TYPE, resultDrop, type ResultDrop } from './resultDrop';
@@ -336,6 +337,11 @@ export function RowList({ showDebug }: { showDebug: boolean }) {
           : null,
     );
   };
+  /** Results copied into the slate: textbook notation in them means the special function. */
+  const adopt = (latexRows: readonly string[]) => {
+    const adopted = adoptedChoices(latexRows, doc.interpretations);
+    for (const [key, option] of Object.entries(adopted)) docActions.setInterpretation(key, option);
+  };
   const onResultDrop = (e: DragEvent) => {
     if (!isResultDrag(e)) return;
     e.preventDefault();
@@ -344,7 +350,9 @@ export function RowList({ showDebug }: { showDebug: boolean }) {
     const gap = gapAt(e.clientY);
     const latexes: unknown = JSON.parse(e.dataTransfer.getData(RESULT_ROWS_TYPE) || '[]');
     if (!gap || !Array.isArray(latexes) || latexes.length === 0) return;
-    const ids = docActions.insertRows(gap.after, latexes.map(String));
+    const rows = latexes.map(String);
+    adopt(rows);
+    const ids = docActions.insertRows(gap.after, rows);
     focusRow(ids.at(-1), true);
   };
   useEffect(() => {
@@ -359,21 +367,31 @@ export function RowList({ showDebug }: { showDebug: boolean }) {
     };
   }, [resultGap]);
 
+  // Special functions results spell in full, since the document reads their symbol otherwise.
+  const fullNames = useMemo(
+    () =>
+      fullNameFunctions(
+        [...engine.rows.values()].map((v) => v.analysis),
+        doc.interpretations,
+      ),
+    [engine, doc.interpretations],
+  );
+
   const draggedRow = dragging ? byId.get(dragging.id) : undefined;
   const draggedFolder = draggedRow?.kind === 'folder' ? draggedRow.id : null;
   const labelText = draggedRow ? dragLabel(draggedRow, dragging?.target, byId) : null;
   const outline = dropOutline(visible, dragging?.id, dragging?.target);
 
-  // Subscripted letters the document has not decided on (C_5: Catalan number or a name?): the
-  // first visible row using each asks (SequencePrompt.tsx).
+  // Notation the document has not decided on (C_5: Catalan number or a name? S(x): Fresnel
+  // integral or a product?): the first visible row using each asks (SequencePrompt.tsx).
   const sequencePrompts = new Map<RowId, Interpretation[]>();
   const asked = new Set<string>();
   for (const row of visible) {
-    for (const symbol of engine.rows.get(row.id)?.analysis.interpretations.keys() ?? []) {
-      const interpretation = findInterpretation(symbol, 'subscripted');
-      if (!interpretation?.promptOnFirstUse || symbol in doc.interpretations || asked.has(symbol))
+    for (const key of engine.rows.get(row.id)?.analysis.interpretations.keys() ?? []) {
+      const interpretation = interpretationByKey(key);
+      if (!interpretation?.promptOnFirstUse || key in doc.interpretations || asked.has(key))
         continue;
-      asked.add(symbol);
+      asked.add(key);
       sequencePrompts.set(row.id, [...(sequencePrompts.get(row.id) ?? []), interpretation]);
     }
   }
@@ -460,15 +478,17 @@ export function RowList({ showDebug }: { showDebug: boolean }) {
                 onRemoveOutput={(outputId) => {
                   docActions.removeOutput(row.id, outputId);
                 }}
+                fullNames={fullNames}
                 onPromote={(latexRows) => {
+                  adopt(latexRows);
                   let after = row.id;
                   for (const latex of latexRows) after = docActions.insertRowAfter(after, latex);
                   focusRow(after);
                 }}
                 sequencePrompts={sequencePrompts.get(row.id) ?? NO_PROMPTS}
                 choices={doc.interpretations}
-                onChooseInterpretation={(symbol, optionId) => {
-                  docActions.setInterpretation(symbol, optionId);
+                onChooseInterpretation={(key, optionId) => {
+                  docActions.setInterpretation(key, optionId);
                 }}
               />
             );

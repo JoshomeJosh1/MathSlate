@@ -1,4 +1,3 @@
-import { FUNCTION_LATEX, SUBSCRIPT_FIRST, functionAliasKey } from '../parser/functionNames';
 import { setReservedLetterRuns } from '../parser/printLatex';
 import { SymbolTable, type SymbolInfo } from '../parser/symbols';
 import { builtinFunctions, type BuiltinFunction } from '../registries/builtins/functions';
@@ -9,8 +8,8 @@ import { builtinFunctions, type BuiltinFunction } from '../registries/builtins/f
  * (e, i, π) and built-in sequences (p_n, F_n) are not symbols: they are interpretations of
  * otherwise undefined names (registries/interpretations).
  *
- * Functions with a conventional LaTeX spelling (Γ, \operatorname{S}, \operatorname{J}_n) also get
- * an alias entry under that spelling, pointing at the canonical function.
+ * Textbook spellings of special functions (Γ(x), S(x), J_n(x)) are interpretations too
+ * (registries/interpretations/defs/specialFunctions.ts), since S could be the document's own.
  */
 export function createBuiltinScope(): SymbolTable {
   const entries: SymbolInfo[] = [];
@@ -23,11 +22,6 @@ export function createBuiltinScope(): SymbolTable {
     if (needsBrackets(f)) info.callOnly = true;
     entries.push(info);
     for (const alias of f.aliases ?? []) entries.push({ ...info, key: alias, canonical: f.name });
-    const latex = FUNCTION_LATEX[f.name];
-    if (latex) {
-      const key = functionAliasKey(latex, SUBSCRIPT_FIRST.has(f.name));
-      entries.push({ ...info, key, canonical: f.name, callOnly: true });
-    }
   }
   // References to results (core/outputRefs.ts): ans, the nearest result above, and out_k, an
   // output by its label. Shown upright like defined names; reserved.

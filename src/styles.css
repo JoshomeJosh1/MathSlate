@@ -508,6 +508,14 @@ button {
   color: var(--warn);
 }
 
+/* "S = fresnelS": what a textbook symbol in a result stands for (core/specialNotation.ts). */
+.output-notation {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: help;
+}
+
 .output-actions {
   display: flex;
   gap: 2px;

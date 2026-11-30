@@ -145,7 +145,7 @@ Registries use Vite's `import.meta.glob('./defs/*.ts', { eager: true })`, so a n
 4. **Resolve** (`resolve.ts`) CST → AST: longest-match letter runs against defined names, else
    single letters multiplied; callable + `( … )` is a call, otherwise multiplication; `name_sub`
    is a defined subscripted name, else a sequence term, else a free subscripted variable.
-   Undefined symbols consult the **interpretation** hook (e, i, π, p_n, F_n). A constant whose
+   Undefined symbols consult the **interpretation** hook (e, i, π, p_n, F_n, S(x), Γ(x)). A constant whose
    body refers to itself (`x = x + 1`) is treated as an equation. Calculus operators bind their
    variable (a document-level `x = 3` does not leak into `\int x^2\,dx`).
 5. Output per row: `Statement` (or error), the symbol it `defines`, user symbols it `refs`,
@@ -393,11 +393,24 @@ parameters). Nerdamer declines them.
 
 `registries/builtins/functions/defs/special.ts` (erf, Γ, ζ, Fresnel S/C, Si/Ci, Li_s, Lambert W,
 Bessel J/Y/I/K, Airy, elliptic…) are `callOnly`: only functions when followed by brackets, so
-`2\zeta`, `Si` (S·i) and `C(x+1)` keep their ordinary meaning. Conventional spellings
-(`\Gamma`, `\operatorname{S}`, `\operatorname{J}_{n}`) live in `parser/functionNames.ts`; the
-builtin scope adds alias symbols for them, and `printLatex` prints them, so results round-trip.
-`\operatorname{X}` is always an operator name (even one letter); a subscript can be a function's
-first argument (`subscriptArg: 'first'`). SymPy results are tidied (`_tidy`: `gammasimp`,
+`2\zeta` and `Si` (S·i) keep their ordinary meaning. Results print textbook notation
+(`FUNCTION_LATEX` in `parser/functionNames.ts`: `\Gamma`, `\operatorname{S}`,
+`\operatorname{J}_{n}`), which documents read through **interpretations**
+(`interpretations/defs/specialFunctions.ts`, forms `'applied'` / `'appliedSubscripted'`, stored
+as `S()` / `J_()` so `C()` (Fresnel) and `C` (Catalan C_n) are separate choices): an undefined
+letter followed by brackets with as many arguments as the function takes (`B(x)` never counts).
+Γ(x) and ζ(s) apply silently; γ(s, x), ψ(x), S, C, W, B, K, E, J_n, Y_n, I_n, K_n ask, and are a
+product until answered. A definition of the letter wins; an applied special function on the left
+(`\Gamma(x) = 7`, or `S(x) = …` once S is Fresnel) is an equation. The resolver
+(`specialFunction`) marks a Latin letter read as one `known: 'special'`, so decoration writes it
+`\operatorname{S}` (and a single upright letter that is not one goes back to italic). Every
+function keeps its full name (`fresnelS`, `besselJ`, `gamma`), which always means it: results
+are spelled with it where the document reads the symbol otherwise — it defines the letter or
+chose the product (`core/specialNotation.ts`: `fullNameFunctions`, applied at display time in
+`OutputRow` via `respell` / `withFullFunctionNames`, so changing a choice needs no recompute).
+Results show notes like "S = fresnelS" (`notationNotes`); copying a result into the slate (↧ or
+drag) adopts the functions it uses for undecided notation (`adoptedChoices`, in `RowList`). A
+subscript can be a function's first argument (`subscriptArg: 'first'`). SymPy results are tidied (`_tidy`: `gammasimp`,
 `exp_polar` removed); anything we do not model (₂F₁, Euler's γ) is shown with SymPy's LaTeX.
 Definite integrals keep any closed form SymPy finds, special functions included.
 
@@ -493,8 +506,10 @@ Every new user-visible feature also gets an example in `src/document/documentati
   `{ kind: 'sequence', sequence: '<name>' }` (see `primes.ts`), and its implementation in
   `SEQUENCES` in `cas/sympy/serialize.ts`. Document it.
 - **Add a symbol interpretation**: a file in `src/registries/interpretations/defs/` exporting an
-  `Interpretation`: `symbol` key (`'e'`, `'\\pi'`), `form` (`'bare'` or `'subscripted'`),
-  `question`, `options` (each with a `Meaning`), `defaultOption`, `promptOnFirstUse`. New constant
+  `Interpretation` (or a list): `symbol` key (`'e'`, `'\\pi'`), `form` (`'bare'`, `'subscripted'`,
+  `'applied'`, `'appliedSubscripted'`), optional `notation` for prompts and badges, `question`,
+  `options` (each with a `Meaning`), `defaultOption`, `promptOnFirstUse`. Choices are stored
+  under `interpretationKey(i)`. New constant
   ids also need `ConstantId` in `parser/ast.ts`, `printLatex.ts`, and each backend.
 - **Add a command**: one file in `src/registries/commands/defs/` default-exporting a `Command`:
   `id` (stored in documents — never rename), `title(ctx, args)`, `slash`, `aliases`,

@@ -110,10 +110,10 @@ export const docActions = {
     });
   },
   /** What a symbol means in this document (an option id of its interpretation). */
-  setInterpretation(symbol: string, optionId: string) {
+  setInterpretation(key: string, optionId: string) {
     docStore.set((doc) => ({
       ...doc,
-      interpretations: { ...doc.interpretations, [symbol]: optionId },
+      interpretations: { ...doc.interpretations, [key]: optionId },
     }));
   },
   replace(doc: Doc) {

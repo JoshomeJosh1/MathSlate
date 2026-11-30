@@ -57,6 +57,9 @@ function desiredSpelling(n: NameOccurrence, current: string): string | null {
     case 'builtin':
       // Built-in functions are commands, which the editor shows as one unit (see functionMacros).
       return /^\\[A-Za-z]+$/.test(current) ? null : functionLatex(n.key);
+    case 'special':
+      // A letter read as a special function: S(x) → \operatorname{S}(x), as results print it.
+      return `\\operatorname{${n.key}}`;
     case 'none':
       return upright ? n.key : null;
     case 'subscript':

@@ -51,9 +51,27 @@ export function printName(name: Name): string {
   return name.sub === undefined ? base : `${base}_{${name.sub}}`;
 }
 
+/**
+ * Functions printed by their full name (`\operatorname{fresnelS}`) instead of their textbook
+ * symbol, because the document reads that symbol as something else (it defines S, or chose S(x)
+ * to be a product). Set only for the duration of `withFullFunctionNames`.
+ */
+let fullNames: ReadonlySet<string> = new Set();
+
+/** Runs `f` with these functions printed by their full names (see `fullNames`). */
+export function withFullFunctionNames<T>(names: ReadonlySet<string>, f: () => T): T {
+  const before = fullNames;
+  fullNames = names;
+  try {
+    return f();
+  } finally {
+    fullNames = before;
+  }
+}
+
 function printFunctionName(name: Name): string {
   if (name.sub !== undefined) return printName(name);
-  const special = FUNCTION_LATEX[name.base];
+  const special = fullNames.has(name.base) ? undefined : FUNCTION_LATEX[name.base];
   if (special) return special;
   if (LATEX_FUNCTION_COMMANDS.has(name.base)) return `\\${name.base}`;
   // Multi-letter function names are upright operator names: \operatorname{erf}, \operatorname{lcm}.

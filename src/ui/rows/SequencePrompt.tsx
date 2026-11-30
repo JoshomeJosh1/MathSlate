@@ -1,19 +1,26 @@
-import type { Interpretation } from '../../registries/interpretations';
+import { notationOf, type Interpretation } from '../../registries/interpretations';
 
 /**
- * Built-in sequences on subscripted letters (registries/interpretations, form 'subscripted'):
- * whether C_5 is the 5th Catalan number or a name of its own is the document's choice
- * (`Doc.interpretations`). New letters start as names and ask (the prompt, under the first row
- * that uses one); a row using a letter as a sequence shows a badge that changes it.
+ * Notation whose meaning is the document's choice (`Doc.interpretations`): built-in sequences on
+ * subscripted letters (is C_5 the 5th Catalan number or a name of its own?) and special functions
+ * in textbook notation (is S(x) the Fresnel integral or S times x?). Undecided notation asks
+ * (the prompt, under the first row that uses it); a row using it shows a badge that changes it.
  */
 
 /** "C_n for …" → "Cₙ for …": the question's subscript n, readable as text. */
 const readable = (text: string) => text.replace(/_n\b/g, 'ₙ');
 
-const optionLabel = (o: Interpretation['options'][number]) =>
-  o.meaning.kind === 'variable'
-    ? 'Keep as a variable'
-    : o.label.charAt(0).toUpperCase() + o.label.slice(1);
+const isFunction = (i: Interpretation) => i.form === 'applied' || i.form === 'appliedSubscripted';
+
+const optionLabel = (i: Interpretation, o: Interpretation['options'][number]) => {
+  if (o.meaning.kind === 'variable') {
+    // "Product: S·(…)", as typed.
+    return isFunction(i)
+      ? `Product: ${notationOf(i).replace(/\(.*$/, '')}·(…)`
+      : 'Keep as a variable';
+  }
+  return o.label.charAt(0).toUpperCase() + o.label.slice(1);
+};
 
 export function SequencePrompt({
   interpretation,
@@ -26,7 +33,7 @@ export function SequencePrompt({
   onChoose: (optionId: string) => void;
 }) {
   return (
-    <div className="sequence-prompt" role="group" aria-label="Meaning of a subscripted letter">
+    <div className="sequence-prompt" role="group" aria-label="Meaning of a notation">
       <span>{readable(interpretation.question)}</span>
       {interpretation.options.map((o) => (
         <button
@@ -40,7 +47,7 @@ export function SequencePrompt({
             onChoose(o.id);
           }}
         >
-          {optionLabel(o)}
+          {optionLabel(interpretation, o)}
         </button>
       ))}
     </div>
@@ -48,8 +55,9 @@ export function SequencePrompt({
 }
 
 /**
- * "pₙ prime": a letter this row reads as a sequence, or "Cₙ variable" once the document chose
- * to keep it a name (so it can be switched back); clicking shows the choice again.
+ * "pₙ prime", "S(x) Fresnel integral S": notation this row reads with a built-in meaning, or
+ * "Cₙ variable" / "S(x) product" once the document chose the ordinary meaning (so it can be
+ * switched back); clicking shows the choice again.
  */
 export function SequenceBadge({
   interpretation,
@@ -65,20 +73,22 @@ export function SequenceBadge({
 }) {
   const option = interpretation.options.find((o) => o.id === optionId);
   if (!option) return null;
-  const sequence = option.meaning.kind === 'sequence';
-  if (!sequence && !chosen) return null;
-  const letter = `${interpretation.symbol}ₙ`;
+  const special = option.meaning.kind !== 'variable';
+  if (!special && !chosen) return null;
+  const notation = notationOf(interpretation);
+  const kind = isFunction(interpretation) ? 'function' : 'sequence';
+  const ordinary = isFunction(interpretation) ? 'product' : 'variable';
   return (
     <button
-      className={`sequence-badge${sequence ? '' : ' plain'}`}
+      className={`sequence-badge${special ? '' : ' plain'}`}
       title={
-        sequence
-          ? `${letter} means the ${option.label} sequence here. Click to change.`
-          : `${letter} is an ordinary name here. Click to use it as a built-in sequence.`
+        special
+          ? `${notation} means the ${option.label} ${kind === 'sequence' ? 'sequence ' : ''}here. Click to change.`
+          : `${notation} is ${isFunction(interpretation) ? 'a product' : 'an ordinary name'} here. Click to use it as a built-in ${kind}.`
       }
       onClick={onClick}
     >
-      {letter} {sequence ? option.label.replace(/^n-th /, '') : 'variable'}
+      {notation} {special ? option.label.replace(/^n-th /, '') : ordinary}
     </button>
   );
 }
