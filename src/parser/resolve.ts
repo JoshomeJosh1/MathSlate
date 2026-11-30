@@ -597,6 +597,12 @@ class Resolver {
     this.ref(nameKey(fn), info);
     const args = argsCst.map((c) => this.expr(c, scope));
     checkArity(display, info, args.length, span);
+    // log without a base: base 10, or the natural logarithm if the document chose that.
+    if (fn.base === 'log' && info.kind === 'builtinFunction' && args.length === 1) {
+      const meaning = this.interpret('log', 'applied', 1);
+      if (meaning?.kind === 'function')
+        return { kind: 'call', fn: makeName(meaning.name), args, span };
+    }
     return { kind: 'call', fn, args, span };
   }
 

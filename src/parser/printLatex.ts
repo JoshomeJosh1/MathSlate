@@ -54,7 +54,8 @@ export function printName(name: Name): string {
 /**
  * Functions printed by their full name (`\operatorname{fresnelS}`) instead of their textbook
  * symbol, because the document reads that symbol as something else (it defines S, or chose S(x)
- * to be a product). Set only for the duration of `withFullFunctionNames`.
+ * to be a product); 'log' prints log(x) as \log_{10}(x), for documents reading \log as ln. Set
+ * only for the duration of `withFullFunctionNames`.
  */
 let fullNames: ReadonlySet<string> = new Set();
 
@@ -120,6 +121,10 @@ export function printLatex(e: Expr): string {
     case 'factorial':
       return `${wrap(e.arg, 5)}!`;
     case 'call':
+      // log(x) where the document reads \log as the natural logarithm: \log_{10}(x).
+      if (e.fn.base === 'log' && e.args.length === 1 && e.args[0] && fullNames.has('log')) {
+        return `\\log_{10}${paren(printLatex(e.args[0]))}`;
+      }
       if (e.fn.base === 'log' && e.args.length === 2 && e.args[0] && e.args[1]) {
         return `\\log_{${printLatex(e.args[1])}}${paren(printLatex(e.args[0]))}`;
       }

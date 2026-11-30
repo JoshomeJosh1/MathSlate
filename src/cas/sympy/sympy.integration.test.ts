@@ -233,6 +233,17 @@ describe('ans and out_k with SymPy', { timeout: 60_000 }, () => {
 });
 
 describe('tidy results', { timeout: 60_000 }, () => {
+  it('writes logarithms to other bases as log_b, not quotients of ln', async () => {
+    expect(await last(['a=2', '\\log_a x'])).toEqual(['\\log_{2}\\left(x\\right)']);
+    expect(await last(['\\log 2'])).toEqual(['\\log\\left(2\\right) ≈ 0.301029995663981']);
+    expect(await last(['\\int\\log_2 x\\,dx'])).toEqual([
+      'x\\log_{2}\\left(x\\right)-\\frac{x}{\\ln\\left(2\\right)}',
+    ]);
+    expect(await last([['\\log x', 'derivative']])).toEqual([
+      'derivative: \\frac{1}{x\\ln\\left(10\\right)}',
+    ]);
+  });
+
   it('evaluates what SymPy leaves as written', async () => {
     expect(await last(['\\sinh(\\ln 2)'])).toEqual(['\\frac{3}{4} ≈ 0.75']);
     expect(await last(['\\cosh(\\ln 3)'])).toEqual(['\\frac{5}{3} ≈ 1.66666666666667']);

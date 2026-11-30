@@ -30,6 +30,8 @@ describe('special functions in results', () => {
     expect(full({}, 'S=5')).toEqual(['fresnelS']);
     expect(full({}, 'K(m)=m^2')).toEqual(['besselK', 'ellipticK']);
     expect(full({}, 'J_{0}=1')).toEqual(['besselJ']);
+    expect(full({ 'log()': 'ln' }, 'x')).toEqual(['log']);
+    expect(full({ 'log()': 'log10' }, 'x')).toEqual([]);
   });
 
   it('reprints results that use them', () => {

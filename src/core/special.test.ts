@@ -189,3 +189,24 @@ describe('textbook notation as interpretations', () => {
     );
   });
 });
+
+describe('log without a base', () => {
+  it.each([
+    [{}, '\\log x', '(log x)'],
+    [{}, 'log(x)', '(log x)'],
+    [{ 'log()': 'ln' }, '\\log x', '(ln x)'],
+    [{ 'log()': 'ln' }, 'log(x)', '(ln x)'],
+    [{ 'log()': 'ln' }, '\\log_2 x', '(log x 2)'],
+    [{ 'log()': 'ln' }, '\\log_{10}x', '(log x 10)'],
+    [{ 'log()': 'ln' }, '\\log(x,3)', '(log x 3)'],
+  ])('%j: %s → %s', (choices, latex, expected) => {
+    expect(lastIn(choices, latex)).toBe(expected);
+  });
+
+  it('records the choice silently (base 10 by default)', () => {
+    const [r] = analyzeIn({}, ['\\log x']);
+    expect(r?.interpretations.get('log()')).toBe('log10');
+    const [based] = analyzeIn({}, ['\\log_2 x']);
+    expect(based?.interpretations.size).toBe(0);
+  });
+});

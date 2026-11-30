@@ -158,7 +158,11 @@ Registries use Vite's `import.meta.glob('./defs/*.ts', { eager: true })`, so a n
 - `^`, `_`, `\frac`, `\sqrt` take one braced group or one character: `\frac23` = 2/3, `x^23` = x²·3.
 - Functions: `\sin 2x` = sin(2x); the argument stops at the next function (`\sin x\cos x` =
   sin x · cos x); `\sin(x)^2` = (sin x)², `\sin^2 x` = (sin x)², `\sin^{-1} x` = arcsin x,
-  `\log_2 8` = log(8, 2).
+  `\log_2 8` = log(8, 2), any base (`\log_a x`, `\log_{b+1}(x)`). `\log x` is base 10, or ln if
+  the document chose so (interpretation `log()`, `defs/logarithm.ts`: silent, the row badge
+  switches it; results then print base 10 as `\log_{10}`). Results turn quotients of natural
+  logarithms back into logarithms (`cas/logBases.ts`, both backends): ln x/ln 2 → log₂ x, ln 2/ln 10
+  → log 2.
 - Calculus operators take their whole operand, through functions and powers of brackets:
   `\lim_{x\to0} x\ln x`, `\lim_{x\to\infty}(1+1/x)^x`, `\sum_{k=1}^{n} k^2 + 1` = (Σk²) + 1.
   - `\int f\,dx` / `\int_a^b f\,dx`: the integrand ends at the differential (`dx`, `\mathrm{d}x`,
