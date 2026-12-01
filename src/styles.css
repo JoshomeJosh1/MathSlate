@@ -766,6 +766,14 @@ button {
   align-items: baseline;
 }
 
+/* A remark on a row that reads differently than it looks (analyze.ts, `notice`). */
+.row-notice {
+  margin-left: 40px;
+  padding: 0 8px 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .row-error-source {
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
   font-size: 0.75rem;

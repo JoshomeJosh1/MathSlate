@@ -30,18 +30,23 @@ def _lcm(*args):
     return reduce(lcm, args)
 
 
-def _prime(n):
+def _prime(n, name="p"):
     n = sympify(n)
     if n.is_Integer:
         if n < 1:
-            raise MathSlateError("p_n needs n ≥ 1")
+            raise MathSlateError("p_n needs n ≥ 1" if name == "p" else "prime(n) needs n ≥ 1")
         return prime(int(n))
-    return Function("p")(n)
+    return Function(name)(n)
+
+
+def _prime_n(n):
+    """prime(n), the built-in function: like p_n, but stays prime(k) for a symbolic k."""
+    return _prime(n, "prime")
 
 
 # Sequences by name: a term with a symbolic index stays an unevaluated function (p(k)), which
 # summation then expands term by term (p(1) + p(2) + …); _terms evaluates those terms.
-_SEQUENCES = {"p": _prime}
+_SEQUENCES = {"p": _prime, "prime": _prime_n}
 
 
 def _terms(e):
@@ -429,7 +434,7 @@ _KNOWN_FUNCTIONS = {
     "erf", "erfc", "erfi", "gamma", "lowergamma", "zeta", "digamma", "Si", "Ci", "Shi", "Chi",
     "Ei", "li", "LambertW",
     "fibonacci", "lucas", "catalan", "bell", "partition", "harmonic", "bernoulli", "totient",
-    "primepi",
+    "primepi", "prime",
 }
 _RELATIONS = {"==": "=", "<": "<", ">": ">", "<=": "<=", ">=": ">=", "!=": "!="}
 

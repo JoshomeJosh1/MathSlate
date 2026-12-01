@@ -233,6 +233,12 @@ describe('ans and out_k with SymPy', { timeout: 60_000 }, () => {
 });
 
 describe('tidy results', { timeout: 60_000 }, () => {
+  it('computes prime(n) and shows sequences by their letters', async () => {
+    expect(await last(['prime(10)'])).toEqual(['29']);
+    expect(await last(['\\sum_{k=1}^{10}\\operatorname{prime}\\left(k\\right)'])).toEqual(['129']);
+    expect(await last(['\\sum_{k=1}^{n}\\frac{1}{k}'])).toEqual(['H_{n}']);
+  });
+
   it('reads log with a letter base, and log as ln where the slate chose so', async () => {
     expect(await last(['a=2', '\\log_a x'])).toEqual([
       '\\frac{\\ln\\left(x\\right)}{\\ln\\left(2\\right)}',

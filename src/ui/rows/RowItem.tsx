@@ -164,9 +164,10 @@ export function RowItem(props: Props) {
             bracketOnly={BRACKET_ONLY}
             completions={props.completions}
             onCompletion={(c) => {
-              // S(x) picked from the menu means the Fresnel integral: answer the question.
-              if (c.adopts && !(c.adopts in props.choices)) {
-                props.onChooseInterpretation(c.adopts, 'function');
+              // S(x) or C_n picked from the menu means the Fresnel integral or the Catalan
+              // numbers: answer the slate's question.
+              if (c.adopts && !(c.adopts.key in props.choices)) {
+                props.onChooseInterpretation(c.adopts.key, c.adopts.option);
               }
             }}
             ariaLabel={`Input row ${number}`}
@@ -209,6 +210,9 @@ export function RowItem(props: Props) {
           ×
         </button>
       </div>
+      {isMath && !view?.error && view?.analysis.notice && (
+        <div className="row-notice">{view.analysis.notice}</div>
+      )}
       {isMath && view?.error && row.latex !== '' && (
         <RowError
           latex={row.latex}

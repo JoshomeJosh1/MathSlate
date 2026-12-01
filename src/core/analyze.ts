@@ -1,4 +1,4 @@
-import { nameKey, type Statement } from '../parser/ast';
+import { nameKey, type Expr, type Statement } from '../parser/ast';
 import type { Cst } from '../parser/cst';
 import {
   definitionShape,
@@ -26,6 +26,7 @@ import { builtinFunctions } from '../registries/builtins/functions';
 import { isUnitSymbol } from './units';
 import { SymbolTable, type SymbolInfo } from '../parser/symbols';
 import { ANS, OUT, createBuiltinScope } from './builtinScope';
+import { children } from './walk';
 
 /**
  * Document-level static analysis: parse every row, find definitions, build the symbol table,
@@ -54,6 +55,11 @@ export interface RowAnalysis {
   names: NameOccurrence[];
   /** Shorthand shown in its proper form once the row is left: [km], [1, 2; 3, 4] (decorate.ts). */
   rewrites: Rewrite[];
+  /**
+   * A remark on a row that reads differently from what it looks like: `erf(x) = x^2` looks like a
+   * definition, but erf is built in, so it is an equation.
+   */
+  notice: string | null;
 }
 
 export interface AnalyzeOptions {
@@ -135,13 +141,19 @@ function analyze(
 
   // 2. Definition heads (shape only), settled across rows. A built-in function applied on the
   // left (sin(x) = 1/2) is an equation, not a new sin.
-  const shapes = parsed.map((p) => {
+  // Such rows that look like definitions (erf(x) = x^2) get a notice (`redefinitionNotice`).
+  const builtinHeads = new Map<number, DefinitionHead & { kind: 'func' }>();
+  const shapes = parsed.map((p, i) => {
     const shape = p.error ? null : definitionShape(p.cst);
     const head = shape?.head;
-    return head?.kind === 'func' &&
+    if (
+      head?.kind === 'func' &&
       (isBuiltinFunction(nameKey(head.name)) || appliesSpecialFunction(head, interpretationChoices))
-      ? null
-      : shape;
+    ) {
+      builtinHeads.set(i, head);
+      return null;
+    }
+    return shape;
   });
   const heads = settleHeads(shapes.map((s) => s?.head ?? null));
   const settledShapes: (DefinitionShape | null)[] = shapes.map((s, i) => {
@@ -175,6 +187,7 @@ function analyze(
           interpretations: new Map(),
           names: [],
           rewrites: [],
+          notice: null,
         };
       }
       try {
@@ -200,6 +213,7 @@ function analyze(
             ...r.names,
           ],
           rewrites: r.rewrites,
+          notice: redefinitionNotice(builtinHeads.get(i), r.statement, interpretationChoices),
         };
       } catch (e) {
         if (!(e instanceof MathError)) throw e;
@@ -212,6 +226,7 @@ function analyze(
           interpretations: new Map(),
           names: [],
           rewrites: [],
+          notice: null,
         };
       }
     });
@@ -290,6 +305,38 @@ function appliesSpecialFunction(
   const found = meaningOf(head.name.base, form, choices);
   if (found?.meaning.kind !== 'function') return false;
   return fitsArity(found.meaning.name, head.params.length + (form === 'applied' ? 0 : 1));
+}
+
+/**
+ * `erf(x) = x^2` (or `S(x) = x^2` where S is the Fresnel integral): the left side applies a
+ * built-in function, so the row is an equation. When it looks like an attempt at a definition
+ * (plain, distinct variables in the brackets, used on the right) the row says so, and how to
+ * define your own. `sin(x) = 1/2` uses no x on the right: just an equation, no notice.
+ */
+function redefinitionNotice(
+  head: (DefinitionHead & { kind: 'func' }) | undefined,
+  statement: Statement,
+  choices: Readonly<Record<string, string>>,
+): string | null {
+  if (!head || statement.kind !== 'relation') return null;
+  const params = head.params.map(nameKey);
+  if (new Set(params).size !== params.length) return null;
+  const right = statement.expr.operands.slice(1);
+  const used = new Set<string>();
+  const collect = (e: Expr) => {
+    if (e.kind === 'var') used.add(nameKey(e.name));
+    for (const c of children(e)) collect(c);
+  };
+  right.forEach(collect);
+  if (!params.some((p) => used.has(p))) return null;
+  const name = displayName(nameKey(head.name)).replace(/^\\/, '');
+  const args = params.map((p) => displayName(p).replace(/^\\/, '')).join(', ');
+  if (isBuiltinFunction(nameKey(head.name))) {
+    return `${name} is a built-in function, so this is an equation. To define your own, use another name, e.g. my${name}(${args}).`;
+  }
+  const form = head.name.sub === undefined ? 'applied' : 'appliedSubscripted';
+  const label = meaningOf(head.name.base, form, choices)?.option.label ?? 'a built-in function';
+  return `${name} is ${label} in this slate, so this is an equation. To define your own, use another name, or choose “a variable” on the row’s ${name} badge.`;
 }
 
 function isBuiltinFunction(key: string): boolean {

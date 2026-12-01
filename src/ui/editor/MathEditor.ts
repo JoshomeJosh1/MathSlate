@@ -40,8 +40,8 @@ export interface CommandCompletion {
   aliases?: readonly string[];
   /** A wide tile (a function name) rather than a symbol-sized one. */
   wide?: boolean;
-  /** Passed back to `onCompletion` when picked (e.g. the meaning it implies). */
-  adopts?: string;
+  /** Passed back to `onCompletion` when picked: the choice of meaning it makes. */
+  adopts?: { key: string; option: string };
 }
 
 export interface MathEditorProps {

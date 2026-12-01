@@ -87,6 +87,7 @@ const FUNCTIONS: Record<string, Py> = {
   ellipticK: call('elliptic_k'),
   ellipticE: call('elliptic_e'),
   // Integer sequences
+  prime: call('_prime_n'),
   fibonacci: call('fibonacci'),
   lucas: call('lucas'),
   catalan: call('catalan'),

@@ -79,6 +79,16 @@ function printFunctionName(name: Name): string {
   return /^[A-Za-z]{2,}$/.test(name.base) ? `\\operatorname{${name.base}}` : printName(name);
 }
 
+/**
+ * Built-in functions that are a sequence's terms, by the sequence's letter: catalan → C, so
+ * catalan(k) prints as C_{k} (unless in `fullNames`). Set by core (builtinScope.ts).
+ */
+let sequenceLetters: Readonly<Record<string, string>> = {};
+
+export function setSequenceLetters(letters: Readonly<Record<string, string>>): void {
+  sequenceLetters = letters;
+}
+
 export function printLatex(e: Expr): string {
   const wrap = (child: Expr, minPrec: number) => {
     const s = printLatex(child);
@@ -122,6 +132,14 @@ export function printLatex(e: Expr): string {
       return `${wrap(e.arg, 5)}!`;
     case 'call':
       // log(x) where the document reads \log as the natural logarithm: \log_{10}(x).
+      if (
+        sequenceLetters[e.fn.base] &&
+        e.args.length === 1 &&
+        e.args[0] &&
+        !fullNames.has(e.fn.base)
+      ) {
+        return `${sequenceLetters[e.fn.base] ?? ''}_{${printLatex(e.args[0])}}`;
+      }
       if (e.fn.base === 'log' && e.args.length === 1 && e.args[0] && fullNames.has('log')) {
         return `\\log_{10}${paren(printLatex(e.args[0]))}`;
       }

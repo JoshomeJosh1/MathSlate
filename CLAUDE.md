@@ -296,9 +296,14 @@ sequences as `_Sequence(name, None, terms)`; a missing term or a symbolic bound 
 `summation` expands term by term; the runtime's `_summation` / `_product` then evaluate those
 terms (`_terms`, through `_SEQUENCES`: every `_Sequence` and `_prime` register themselves).
 Sequences are emitted after their last rule/base case in dependency order, so a constant
-defined from a term (`c = a_3`) finds it. Other integer sequences are call-only built-in functions
-(`builtins/functions/defs/sequences.ts`: fibonacci, lucas, catalan, bell, partition, harmonic,
-bernoulli, totient, primepi), not subscripted letters, which would claim names like `C_1`.
+defined from a term (`c = a_3`) finds it. Integer sequences are also call-only built-in functions
+(`builtins/functions/defs/sequences.ts`: prime, fibonacci, lucas, catalan, bell, partition,
+harmonic, bernoulli, totient, primepi; `prime` is `\operatorname{prime}`, since `\prime` is ′:
+`OPERATORNAME_ONLY`). Those with a letter (`BuiltinSequence.function`: p_n ↔ prime, F_n, L_n,
+C_n, H_n, B_n) print as the letter's terms in results (`catalan(k)` → `C_{k}`,
+`SEQUENCE_LETTERS` / `setSequenceLetters`), with the same full-name fallback, notes ("Hₙ =
+harmonic"), adoption on copy and `\` menu tiles (Cₙ over "or catalan(n)", `sequenceTile`) as
+special functions (`core/specialNotation.ts` handles both).
 
 ### Evaluation (`core/engine.ts`)
 
@@ -438,7 +443,10 @@ Definite integrals keep any closed form SymPy finds, special functions included.
   function, `e`, `i`, `π` (exact results contain them, so a redefinition would change what results
   mean) or `ans` / `out` — an error on that row. They can still be bound (`\sum_{i=1}^n`, a
   parameter `f(e)`). A built-in function applied on the left (`sin(x) = 1/2`) is an equation, not
-  a definition. `p_n = …` / `F_n = …` may still define sequences.
+  a definition; when it looks like an attempt at one (`erf(x) = x^2`: plain variables in the
+  brackets, used on the right) the row shows a notice saying so (`RowAnalysis.notice`,
+  `redefinitionNotice`). Full names are never redefinable, which keeps them a safe fallback for
+  results; letters (S, C) go through interpretations instead. `p_n = …` / `F_n = …` may still define sequences.
 - **Results round-trip.** CAS results come back as our AST → `printLatex`, so "copy to input"
   always yields LaTeX our parser accepts.
 - **Output rows are derived.** The document stores only `OutputSpec`s (command, stable label).

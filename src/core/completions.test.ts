@@ -46,12 +46,12 @@ describe('the \\ menu', () => {
       display: '\\operatorname{S}\\left(x\\right)',
       caption: '\\text{or }\\fresnelS\\left(x\\right)',
       aliases: ['S'],
-      adopts: 'S()',
+      adopts: { key: 'S()', option: 'function' },
     });
     expect(completions.find((c) => c.name === 'besselJ')).toMatchObject({
       latex: '\\operatorname{J}_{#?}\\left(#?\\right)',
       aliases: ['J'],
-      adopts: 'J_()',
+      adopts: { key: 'J_()', option: 'function' },
     });
     expect(completions.find((c) => c.name === 'digamma')?.aliases).toEqual(['psi']);
     expect(completions.find((c) => c.name === 'besselJ')?.caption).toBe(
@@ -66,5 +66,22 @@ describe('the \\ menu', () => {
     expect(fresnel?.latex).toBe('\\fresnelS\\left(#?\\right)');
     expect(fresnel?.caption).toBe('\\text{S is yours here}');
     expect(fresnel?.adopts).toBeUndefined();
+  });
+
+  it('shows integer sequences by their letters', () => {
+    expect(completions.find((c) => c.name === 'catalan')).toMatchObject({
+      latex: 'C_{#?}',
+      display: 'C_{n}',
+      caption: '\\text{or }\\catalan\\left(n\\right)',
+      aliases: ['C'],
+      adopts: { key: 'C', option: 'catalan' },
+    });
+    expect(completions.find((c) => c.name === 'prime')).toMatchObject({
+      latex: 'p_{#?}',
+      caption: '\\text{or }\\operatorname{prime}\\left(n\\right)',
+    });
+    expect(completions.find((c) => c.name === 'bell')?.caption).toBeUndefined();
+    const yours = latexCompletions(new Set(['catalan'])).find((c) => c.name === 'catalan');
+    expect(yours?.caption).toBe('\\text{C is yours here}');
   });
 });

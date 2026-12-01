@@ -1,12 +1,8 @@
 import { FUNCTION_LATEX } from '../parser/functionNames';
 import { GREEK } from '../parser/lexer';
 import { builtinFunctions } from '../registries/builtins/functions';
-import {
-  functionOption,
-  interpretationKey,
-  interpretations,
-  type Interpretation,
-} from '../registries/interpretations';
+import { interpretationKey } from '../registries/interpretations';
+import { textbookNotation } from './specialNotation';
 import { units } from '../registries/units';
 import { needsBrackets } from './builtinScope';
 import { functionLatex } from './decorate';
@@ -30,8 +26,8 @@ export interface LatexCompletion {
   caption?: string;
   /** Other names that find it: the letter of a textbook notation (\S finds fresnelS). */
   aliases?: readonly string[];
-  /** The interpretation key that picking it answers (S(x) means the Fresnel integral). */
-  adopts?: string;
+  /** The choice that picking it makes (S(x) means the Fresnel integral: `S()` → function). */
+  adopts?: { key: string; option: string };
 }
 
 const symbols = (group: string, entries: [string, string, string][]): LatexCompletion[] =>
@@ -94,14 +90,9 @@ const LOG_BASE: LatexCompletion = {
 };
 
 const SPECIAL_FUNCTIONS = 'Special functions';
+const INTEGER_SEQUENCES = 'Integer sequences';
 
-/** Textbook notation by function (fresnelS → S(x)), from the interpretation registry. */
-const NOTATION = new Map(
-  interpretations.flatMap((i): [string, Interpretation][] => {
-    const fn = functionOption(i)?.meaning.name;
-    return fn && FUNCTION_LATEX[fn] ? [[fn, i]] : [];
-  }),
-);
+const sample = (args: string) => `\\left(${args.replace(/\s+/g, '')}\\right)`;
 
 /**
  * A special function's tile: its notation with sample arguments, S(x), found by the letter too
@@ -111,10 +102,10 @@ const NOTATION = new Map(
  * which always means it. Functions with only one name (erf, Si) have no caption.
  */
 function specialTile(name: string, fullNames: ReadonlySet<string>): Partial<LatexCompletion> {
-  const sample = (args: string) => `\\left(${args.replace(/\s+/g, '')}\\right)`;
-  const i = NOTATION.get(name);
+  const notation = textbookNotation(name);
   const textbook = FUNCTION_LATEX[name];
-  if (!i || !textbook) return { display: `${functionLatex(name)}${sample('x')}` };
+  if (!notation || !textbook) return { display: `${functionLatex(name)}${sample('x')}` };
+  const { interpretation: i, option } = notation;
   const [, letter = '', args = 'x'] = /^([^(]*)\((.*)\)$/.exec(i.notation ?? '') ?? [];
   const subscripted = i.form === 'appliedSubscripted';
   // The full name takes the subscript as its first argument: besselJ(n, x).
@@ -127,7 +118,28 @@ function specialTile(name: string, fullNames: ReadonlySet<string>): Partial<Late
     display: `${textbook}${subscripted ? '_{n}' : ''}${sample(subscripted ? 'x' : args)}`,
     caption: `\\text{or }${full}`,
     aliases: [i.symbol.replace(/^\\/, '')],
-    adopts: interpretationKey(i),
+    adopts: { key: interpretationKey(i), option: option.id },
+  };
+}
+
+/**
+ * An integer sequence's tile, like a special function's: its letter, C_n, found by \C too, with
+ * "or catalan(n)" underneath; picking it inserts C_{▢} and reads C as the Catalan numbers. Where
+ * the document's C is its own, catalan(n). Sequences without a letter (bell, totient) show
+ * their name with brackets, without a caption.
+ */
+function sequenceTile(name: string, fullNames: ReadonlySet<string>): Partial<LatexCompletion> {
+  const full = `${functionLatex(name)}${sample('n')}`;
+  const notation = textbookNotation(name);
+  if (!notation) return { display: full };
+  const { interpretation: i, option } = notation;
+  if (fullNames.has(name)) return { display: full, caption: `\\text{${i.symbol} is yours here}` };
+  return {
+    latex: `${i.symbol}_{#?}`,
+    display: `${i.symbol}_{n}`,
+    caption: `\\text{or }${full}`,
+    aliases: [i.symbol],
+    adopts: { key: interpretationKey(i), option: option.id },
   };
 }
 
@@ -164,6 +176,7 @@ export function latexCompletions(fullNames: ReadonlySet<string> = new Set()): La
       group: f.group ?? 'Functions',
       wide: true,
       ...(f.group === SPECIAL_FUNCTIONS ? specialTile(f.name, fullNames) : {}),
+      ...(f.group === INTEGER_SEQUENCES ? sequenceTile(f.name, fullNames) : {}),
     }))
     .flatMap((c) => (c.name === 'log' ? [c, LOG_BASE] : [c]));
   // Units, by group; typed by symbol (\km), or by name when the symbol is not plain letters (\ohm)

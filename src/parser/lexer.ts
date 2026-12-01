@@ -71,9 +71,9 @@ export const FUNCTION_COMMANDS = new Set([
 
 /**
  * Functions written `\operatorname{…}` because `\name` already means something else (`\div` is
- * ÷). That spelling reads as the function, like a command in FUNCTION_COMMANDS.
+ * ÷, `\prime` is ′). That spelling reads as the function, like a command in FUNCTION_COMMANDS.
  */
-export const OPERATORNAME_ONLY = new Set(['div']);
+export const OPERATORNAME_ONLY = new Set(['div', 'prime']);
 
 const SIMPLE_OPS: Record<string, OpSymbol> = {
   cdot: 'cdot',

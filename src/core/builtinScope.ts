@@ -1,4 +1,5 @@
-import { setReservedLetterRuns } from '../parser/printLatex';
+import { setReservedLetterRuns, setSequenceLetters } from '../parser/printLatex';
+import { builtinSequences } from '../registries/builtins/sequences';
 import { SymbolTable, type SymbolInfo } from '../parser/symbols';
 import { builtinFunctions, type BuiltinFunction } from '../registries/builtins/functions';
 
@@ -43,3 +44,9 @@ setReservedLetterRuns([
   ANS,
   OUT,
 ]);
+
+/** Functions that are a built-in sequence's terms, by letter: catalan → C (results print C_k). */
+export const SEQUENCE_LETTERS: Readonly<Record<string, string>> = Object.fromEntries(
+  [...builtinSequences.values()].map((s) => [s.function, s.name]),
+);
+setSequenceLetters(SEQUENCE_LETTERS);

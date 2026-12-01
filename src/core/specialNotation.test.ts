@@ -61,4 +61,33 @@ describe('special functions in results', () => {
     expect(adoptedChoices([latex], { 'S()': 'variable' })).toEqual({ 'J_()': 'function' });
     expect(adoptedChoices(['x^2'], {})).toEqual({});
   });
+
+  it('prints integer sequences as their letters where the slate reads them so', () => {
+    const value = result('harmonic(n)+catalan(k)+prime(3)+bell(4)');
+    expect(value.kind === 'expr' && value.latex).toBe(
+      'H_{n}+C_{k}+p_{3}+\\operatorname{bell}\\left(4\\right)',
+    );
+    const full = (choices: Record<string, string>, ...latex: string[]) =>
+      [
+        ...fullNameFunctions(
+          analyzeRows(rows(...latex), { interpretationChoices: choices }),
+          choices,
+        ),
+      ].sort();
+    expect(full({}, 'x')).toEqual([]); // undecided C: still C_k (copying adopts it)
+    expect(full({ C: 'variable' }, 'x')).toEqual(['catalan']);
+    expect(full({ F: 'variable' }, 'x')).toEqual(['fibonacci']);
+    expect(full({}, 'H_n=n^2')).toEqual(['harmonic']);
+    const shown = respell(value, new Set(['catalan']));
+    expect(shown.kind === 'expr' && shown.latex).toBe(
+      'H_{n}+\\operatorname{catalan}\\left(k\\right)+p_{3}+\\operatorname{bell}\\left(4\\right)',
+    );
+    const notes = notationNotes(value, new Set(), (fn) => fn).map((n) => `${n.symbol} = ${n.name}`);
+    expect(notes).toEqual(['Hₙ = harmonic', 'Cₙ = catalan', 'pₙ = prime']);
+  });
+
+  it('adopts the sequences a copied result uses', () => {
+    expect(adoptedChoices(['C_{3}+H_{n}'], {})).toEqual({ C: 'catalan', H: 'harmonic' });
+    expect(adoptedChoices(['C_{3}'], { C: 'variable' })).toEqual({});
+  });
 });

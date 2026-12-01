@@ -210,3 +210,34 @@ describe('log without a base', () => {
     expect(based?.interpretations.size).toBe(0);
   });
 });
+
+describe('prime(n)', () => {
+  it.each([
+    ['prime(10)', '(prime 10)'],
+    ['\\operatorname{prime}\\left(5\\right)', '(prime 5)'],
+    ['f^{\\prime}(x)', '!'],
+  ])('%s → %s', (latex, expected) => {
+    const r = lastIn({}, latex);
+    if (expected === '!') expect(r).not.toContain('prime');
+    else expect(r).toBe(expected);
+  });
+});
+
+describe('rows that look like redefining a built-in', () => {
+  const notice = (choices: Record<string, string>, latex: string) =>
+    analyzeIn(choices, [latex])[0]?.notice ?? null;
+
+  it('say they are equations, and how to define your own', () => {
+    expect(notice({}, 'erf(x)=x^2')).toBe(
+      'erf is a built-in function, so this is an equation. To define your own, use another name, e.g. myerf(x).',
+    );
+    expect(notice({}, 'lcm(a,b)=ab')).toContain('mylcm(a, b)');
+    expect(notice({ 'S()': 'function' }, 'S(x)=x^2')).toContain('S is the Fresnel integral S');
+  });
+
+  it('leave equations and real definitions alone', () => {
+    expect(notice({}, '\\sin(x)=\\frac12')).toBeNull();
+    expect(notice({}, 'S(x)=x^2')).toBeNull(); // undecided S: a definition
+    expect(notice({}, 'f(x)=x^2')).toBeNull();
+  });
+});

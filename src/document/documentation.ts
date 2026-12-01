@@ -85,7 +85,7 @@ export const DOCUMENTATION: readonly Entry[] = [
 
   { folder: 'Built-in functions' },
   {
-    note: 'Every built-in function, with what it does, how to type it, and examples. Type a function name and it turns upright (sin → sin), becoming a single unit you delete in one go. Functions of two or more arguments (gcd, lcm, binomial) need brackets: keep typing letters after one and it turns back into ordinary letters. Brackets are optional for one argument: sin 2x means sin(2x), and the argument stops at the next function, so sin x cos x is sin(x)·cos(x). A function you define yourself with the same name replaces the built-in one.',
+    note: 'Every built-in function, with what it does, how to type it, and examples. Type a function name and it turns upright (sin → sin), becoming a single unit you delete in one go. Functions of two or more arguments (gcd, lcm, binomial) need brackets: keep typing letters after one and it turns back into ordinary letters. Brackets are optional for one argument: sin 2x means sin(2x), and the argument stops at the next function, so sin x cos x is sin(x)·cos(x). Built-in names cannot be redefined: erf(x) = x² is an equation, and the row says so (see Your own names and functions).',
   },
   {
     note: 'Powers of functions: sin^2 x means (sin x)², and f^{-1} means the inverse function where there is one (sin^{-1} = arcsin, exp^{-1} = ln).',
@@ -255,19 +255,26 @@ export const DOCUMENTATION: readonly Entry[] = [
   '\\min\\left(\\sin1,\\cos1\\right)',
 
   { note: '## Integer sequences' },
+  {
+    note: 'Most of these also have a letter: pₙ, Fₙ, Lₙ, Cₙ, Hₙ, Bₙ (see Sequences). Results use the letter where the slate reads it as the sequence, with a note like “Hₙ = harmonic”, and the name otherwise. In the \\ menu the letter shows with “or harmonic(n)” underneath, and picking it answers the slate’s question for that letter.',
+  },
+  { note: 'prime(n) — the n-th prime 2, 3, 5, 7, 11, … (also written p_n).' },
+  'prime(10)',
+  '\\sum_{k=1}^{10}\\operatorname{prime}\\left(k\\right)',
   { note: 'fibonacci(n) — Fibonacci numbers 0, 1, 1, 2, 3, 5, … (also written F_n).' },
   'fibonacci(20)',
-  { note: 'lucas(n) — Lucas numbers 2, 1, 3, 4, 7, 11, …' },
+  { note: 'lucas(n) — Lucas numbers 2, 1, 3, 4, 7, 11, … (also written L_n).' },
   'lucas(10)',
-  { note: 'catalan(n) — Catalan numbers 1, 1, 2, 5, 14, 42, …' },
+  { note: 'catalan(n) — Catalan numbers 1, 1, 2, 5, 14, 42, … (also written C_n).' },
   'catalan(10)',
   { note: 'bell(n) — Bell numbers: the ways to split a set of n things into groups.' },
   'bell(5)',
   { note: 'partition(n) — the ways to write n as a sum of positive integers.' },
   'partition(10)',
-  { note: 'harmonic(n) — harmonic numbers 1 + 1/2 + … + 1/n.' },
+  { note: 'harmonic(n) — harmonic numbers 1 + 1/2 + … + 1/n (also written H_n).' },
   'harmonic(4)',
-  { note: 'bernoulli(n) — Bernoulli numbers (B₁ = +1/2).' },
+  '\\sum_{k=1}^{n}\\frac{1}{k}',
+  { note: 'bernoulli(n) — Bernoulli numbers (B₁ = +1/2; also written B_n).' },
   'bernoulli(10)',
   { note: 'totient(n) — Euler’s totient φ(n): how many of 1 … n share no factor with n.' },
   'totient(36)',
@@ -445,6 +452,11 @@ export const DOCUMENTATION: readonly Entry[] = [
   {
     note: "Type f' for the derivative of your function f, f'' for the second derivative, and so on.",
   },
+  {
+    note: 'Built-in names are fixed, so results that use them always mean the same: a row like erf(x) = x² is an equation, not a new erf, and says so. Pick another name for your own function, like myerf(x).',
+  },
+  'erf\\left(x\\right)=x^2',
+  'myerf\\left(x\\right)=x^2',
 
   { folder: 'Sequences' },
   { note: 'Define a sequence with a subscript; add base cases for recursion.' },
@@ -470,7 +482,7 @@ export const DOCUMENTATION: readonly Entry[] = [
   'B_{4}',
   '\\sum_{k=0}^{5}C_k',
   {
-    note: 'The same sequences, and more, are also built-in functions (Functions → Integer sequences): fibonacci(n), catalan(n), harmonic(n), …',
+    note: 'The same sequences, and more, are also built-in functions (Functions → Integer sequences): prime(n), fibonacci(n), catalan(n), harmonic(n), …',
   },
 
   { folder: 'Algebra' },
