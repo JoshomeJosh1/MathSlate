@@ -383,7 +383,7 @@ export function RowList({ showDebug }: { showDebug: boolean }) {
   const outline = dropOutline(visible, dragging?.id, dragging?.target);
 
   // Notation the document has not decided on (C_5: Catalan number or a name? S(x): Fresnel
-  // integral or a product?): the first visible row using each asks (SequencePrompt.tsx).
+  // integral or a variable?): the first visible row using each asks (SequencePrompt.tsx).
   const sequencePrompts = new Map<RowId, Interpretation[]>();
   const asked = new Set<string>();
   for (const row of visible) {

@@ -403,8 +403,8 @@ Bessel J/Y/I/K, Airy, elliptic…) are `callOnly`: only functions when followed 
 (`interpretations/defs/specialFunctions.ts`, forms `'applied'` / `'appliedSubscripted'`, stored
 as `S()` / `J_()` so `C()` (Fresnel) and `C` (Catalan C_n) are separate choices): an undefined
 letter followed by brackets with as many arguments as the function takes (`B(x)` never counts).
-Γ(x) and ζ(s) apply silently; γ(s, x), ψ(x), S, C, W, B, K, E, J_n, Y_n, I_n, K_n ask, and are a
-product until answered. A definition of the letter wins; an applied special function on the left
+Γ(x) and ζ(s) apply silently; γ(s, x), ψ(x), S, C, W, B, K, E, J_n, Y_n, I_n, K_n ask ("What is S in S(x)?": the function, or a variable times the brackets; with a hint to define
+S(x) = … for your own), and are a variable until answered; badges read "S = fresnelS" / "S variable". A definition of the letter wins; an applied special function on the left
 (`\Gamma(x) = 7`, or `S(x) = …` once S is Fresnel) is an equation. The resolver
 (`specialFunction`) marks a Latin letter read as one `known: 'special'`, so decoration writes it
 `\operatorname{S}` (and a single upright letter that is not one goes back to italic). Every

@@ -31,7 +31,7 @@ const LOG = findInterpretation('log', 'applied');
 
 /**
  * Functions whose textbook symbol the document reads as something else: it defines the letter
- * (S = 5, S(t) = t², J_0 = 1), or chose a product for it (or switched Γ(x) off); and `log`
+ * (S = 5, S(t) = t², J_0 = 1), or chose to read it as a variable (or switched Γ(x) off); and `log`
  * when the document reads log(x) as the natural logarithm (base 10 then prints as log_10). An undecided
  * symbol still prints as textbook notation: using such a result adopts the function
  * (`adoptedChoices`).

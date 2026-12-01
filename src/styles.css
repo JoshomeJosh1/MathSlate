@@ -1050,6 +1050,11 @@ button {
   cursor: pointer;
 }
 
+/* "or define S(x) = … for your own function" */
+.sequence-prompt-hint {
+  font-style: italic;
+}
+
 .sequence-prompt button:hover,
 .sequence-prompt button.chosen {
   border-color: var(--accent);

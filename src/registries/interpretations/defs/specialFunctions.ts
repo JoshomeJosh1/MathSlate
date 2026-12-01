@@ -8,7 +8,7 @@ import type { Interpretation } from '../types';
  * definition of the letter always wins.
  *
  * Latin letters (and ψ, γ) are often something else (your own S(x), a product, a wavefunction
- * ψ(x)), so the first use asks and the default meanwhile is a product, as typed. Γ(x) and ζ(s)
+ * ψ(x)), so the first use asks, and meanwhile the letter is a variable times the brackets. Γ(x) and ζ(s)
  * almost always mean the functions: they apply silently, and the row badge can switch them off.
  *
  * Every function keeps its full name (fresnelS(x), besselJ(n, x)), which always means it; results
@@ -20,18 +20,27 @@ const applied = (
   fn: string,
   label: string,
   { subscripted = false, silent = false } = {},
-): Interpretation => ({
-  symbol,
-  form: subscripted ? 'appliedSubscripted' : 'applied',
-  notation,
-  question: `Use ${notation} for the ${label} (${fn})?`,
-  options: [
-    { id: 'function', label, meaning: { kind: 'function', name: fn } },
-    { id: 'variable', label: 'product', meaning: { kind: 'variable' } },
-  ],
-  defaultOption: silent ? 'function' : 'variable',
-  promptOnFirstUse: !silent,
-});
+): Interpretation => {
+  // 'S(x)' → S and x; 'B(a, b)' → B and (a, b): "What is S in S(x)?", "a variable (S times x)".
+  const letter = notation.replace(/\(.*$/, '');
+  const args = notation.slice(letter.length).replace(/^\(([^,]*)\)$/, '$1');
+  return {
+    symbol,
+    form: subscripted ? 'appliedSubscripted' : 'applied',
+    notation,
+    question: `What is ${letter} in ${notation}?`,
+    options: [
+      { id: 'function', label: `the ${label} (${fn})`, meaning: { kind: 'function', name: fn } },
+      {
+        id: 'variable',
+        label: `a variable (${letter} times ${args})`,
+        meaning: { kind: 'variable' },
+      },
+    ],
+    defaultOption: silent ? 'function' : 'variable',
+    promptOnFirstUse: !silent,
+  };
+};
 
 const specialFunctions: Interpretation[] = [
   applied('\\Gamma', 'Γ(x)', 'gamma', 'gamma function', { silent: true }),
