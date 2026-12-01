@@ -34,7 +34,7 @@ export interface CommandCompletion {
   group: string;
   /** What the tile shows, if not `latex`. */
   display?: string;
-  /** Small text under the tile: a function's name when the tile shows its notation (S(x)). */
+  /** LaTeX shown small under the tile: another way to type it ("or fresnelS(x)"). */
   caption?: string;
   /** Other names that find it: the letter of a textbook notation (S finds fresnelS). */
   aliases?: readonly string[];

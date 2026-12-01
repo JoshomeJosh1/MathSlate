@@ -26,7 +26,7 @@ export interface LatexCompletion {
   display?: string;
   /** Wide tiles (function names) instead of symbol-sized ones. */
   wide?: boolean;
-  /** Small text under the tile: a special function's name under its notation (S(x)). */
+  /** LaTeX shown small under the tile: another way to type it, "or fresnelS(x)" under S(x). */
   caption?: string;
   /** Other names that find it: the letter of a textbook notation (\S finds fresnelS). */
   aliases?: readonly string[];
@@ -104,25 +104,28 @@ const NOTATION = new Map(
 );
 
 /**
- * A special function's tile: its notation with sample arguments and its name underneath,
- * S(x) over "fresnelS", found by the letter too (\S). Picking it inserts the notation and answers
- * the document's question for the letter. Where the document reads the letter as something else
- * (`fullNames`, see core/specialNotation.ts), the full name instead, which always means it.
+ * A special function's tile: its notation with sample arguments, S(x), found by the letter too
+ * (\S), and underneath the other way to type it, "or fresnelS(x)" (LaTeX). Picking it inserts the
+ * notation and answers the document's question for the letter. Where the document reads the
+ * letter as something else (`fullNames`, see core/specialNotation.ts), the full name instead,
+ * which always means it. Functions with only one name (erf, Si) have no caption.
  */
 function specialTile(name: string, fullNames: ReadonlySet<string>): Partial<LatexCompletion> {
   const sample = (args: string) => `\\left(${args.replace(/\s+/g, '')}\\right)`;
   const i = NOTATION.get(name);
   const textbook = FUNCTION_LATEX[name];
-  if (!i || !textbook) return { display: `${functionLatex(name)}${sample('x')}`, caption: name };
+  if (!i || !textbook) return { display: `${functionLatex(name)}${sample('x')}` };
   const [, letter = '', args = 'x'] = /^([^(]*)\((.*)\)$/.exec(i.notation ?? '') ?? [];
-  if (fullNames.has(name)) {
-    return { display: `${functionLatex(name)}${sample('x')}`, caption: `${letter} is yours here` };
-  }
   const subscripted = i.form === 'appliedSubscripted';
+  // The full name takes the subscript as its first argument: besselJ(n, x).
+  const full = `${functionLatex(name)}${sample(subscripted ? 'n,x' : args)}`;
+  if (fullNames.has(name)) {
+    return { display: full, caption: `\\text{${letter} is yours here}` };
+  }
   return {
     latex: `${textbook}${subscripted ? '_{#?}' : ''}\\left(#?\\right)`,
     display: `${textbook}${subscripted ? '_{n}' : ''}${sample(subscripted ? 'x' : args)}`,
-    caption: name,
+    caption: `\\text{or }${full}`,
     aliases: [i.symbol.replace(/^\\/, '')],
     adopts: interpretationKey(i),
   };

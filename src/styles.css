@@ -880,8 +880,7 @@ button {
 .command-menu-caption {
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   color: var(--muted);
   line-height: 1.1;
 }

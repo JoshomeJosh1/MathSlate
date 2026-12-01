@@ -44,7 +44,7 @@ describe('the \\ menu', () => {
     expect(fresnel).toMatchObject({
       latex: '\\operatorname{S}\\left(#?\\right)',
       display: '\\operatorname{S}\\left(x\\right)',
-      caption: 'fresnelS',
+      caption: '\\text{or }\\fresnelS\\left(x\\right)',
       aliases: ['S'],
       adopts: 'S()',
     });
@@ -54,14 +54,17 @@ describe('the \\ menu', () => {
       adopts: 'J_()',
     });
     expect(completions.find((c) => c.name === 'digamma')?.aliases).toEqual(['psi']);
-    // Names without other notation show their name with brackets.
-    expect(completions.find((c) => c.name === 'erf')).toMatchObject({ caption: 'erf' });
+    expect(completions.find((c) => c.name === 'besselJ')?.caption).toBe(
+      '\\text{or }\\besselJ\\left(n,x\\right)',
+    );
+    // A function with only one name has no caption.
+    expect(completions.find((c) => c.name === 'erf')?.caption).toBeUndefined();
   });
 
   it('uses the full name where the slate reads the letter as its own', () => {
     const fresnel = latexCompletions(new Set(['fresnelS'])).find((c) => c.name === 'fresnelS');
     expect(fresnel?.latex).toBe('\\fresnelS\\left(#?\\right)');
-    expect(fresnel?.caption).toBe('S is yours here');
+    expect(fresnel?.caption).toBe('\\text{S is yours here}');
     expect(fresnel?.adopts).toBeUndefined();
   });
 });

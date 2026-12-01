@@ -98,7 +98,11 @@ export function CommandMenu({ query, layout, active, anchor, macros, onPick }: P
                       }}
                     >
                       <MathLiveView latex={preview(item.display ?? item.latex, macros)} />
-                      {item.caption && <span className="command-menu-caption">{item.caption}</span>}
+                      {item.caption && (
+                        <span className="command-menu-caption">
+                          <MathLiveView latex={preview(item.caption, macros)} />
+                        </span>
+                      )}
                     </div>
                   );
                 })}
