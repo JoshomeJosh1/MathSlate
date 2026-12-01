@@ -34,8 +34,14 @@ export interface CommandCompletion {
   group: string;
   /** What the tile shows, if not `latex`. */
   display?: string;
+  /** Small text under the tile: a function's name when the tile shows its notation (S(x)). */
+  caption?: string;
+  /** Other names that find it: the letter of a textbook notation (S finds fresnelS). */
+  aliases?: readonly string[];
   /** A wide tile (a function name) rather than a symbol-sized one. */
   wide?: boolean;
+  /** Passed back to `onCompletion` when picked (e.g. the meaning it implies). */
+  adopts?: string;
 }
 
 export interface MathEditorProps {
@@ -61,10 +67,13 @@ export interface MathEditorProps {
    */
   bracketOnly?: ReadonlySet<string>;
   /**
-   * What the `\` menu offers (instead of every LaTeX command the editor knows). Read once.
+   * What the `\` menu offers (instead of every LaTeX command the editor knows); the latest list
+   * is used whenever the menu opens or filters.
    * `latex` is inserted; `#?` marks an empty box to fill in.
    */
   completions?: readonly CommandCompletion[];
+  /** Called after a completion from the `\` menu was inserted. */
+  onCompletion?: (completion: CommandCompletion) => void;
   /**
    * An error to mark inside the field: offsets into `latex`, the LaTeX it was found in (marked
    * only while the field still shows exactly that).

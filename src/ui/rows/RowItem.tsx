@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useState, type MouseEvent, type Ref } from 'react';
-import { latexCompletions } from '../../core/completions';
+import type { LatexCompletion } from '../../core/completions';
 import { bracketOnlyShortcuts, functionMacros } from '../../core/decorate';
 import type { RowView } from '../../core/engine';
 import type { InputRow } from '../../document/model';
@@ -22,8 +22,6 @@ import { SuggestionChips } from './SuggestionChips';
 // Built-in functions display as single units (\lcm) and lcm/gcd/binomial need brackets.
 const FUNCTION_MACROS = functionMacros();
 const BRACKET_ONLY = bracketOnlyShortcuts();
-// The `\` menu lists only commands MathSlate understands.
-const COMPLETIONS = latexCompletions();
 
 /** Which part of a dashed outline around several rows a row draws (top, sides, bottom). */
 export type OutlinePiece = 'only' | 'first' | 'middle' | 'last';
@@ -70,6 +68,8 @@ interface Props {
   onChooseInterpretation: (key: string, optionId: string) => void;
   /** Special functions results print by full name (see core/specialNotation.ts). */
   fullNames: ReadonlySet<string>;
+  /** What the `\` menu offers: only commands MathSlate understands (core/completions.ts). */
+  completions: readonly LatexCompletion[];
 }
 
 /**
@@ -162,7 +162,13 @@ export function RowItem(props: Props) {
             shortcuts={props.shortcuts}
             macros={FUNCTION_MACROS}
             bracketOnly={BRACKET_ONLY}
-            completions={COMPLETIONS}
+            completions={props.completions}
+            onCompletion={(c) => {
+              // S(x) picked from the menu means the Fresnel integral: answer the question.
+              if (c.adopts && !(c.adopts in props.choices)) {
+                props.onChooseInterpretation(c.adopts, 'function');
+              }
+            }}
             ariaLabel={`Input row ${number}`}
             error={view?.error?.span ? { latex: view.analysis.latex, ...view.error.span } : null}
           />

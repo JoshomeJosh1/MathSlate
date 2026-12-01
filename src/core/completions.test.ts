@@ -38,4 +38,30 @@ describe('the \\ menu', () => {
     expect(lcm?.latex).toBe('\\lcm\\left(#?\\right)');
     expect(completions.find((c) => c.name === 'sin')?.latex).toBe('\\sin');
   });
+
+  it('shows special functions in textbook notation, with their names', () => {
+    const fresnel = completions.find((c) => c.name === 'fresnelS');
+    expect(fresnel).toMatchObject({
+      latex: '\\operatorname{S}\\left(#?\\right)',
+      display: '\\operatorname{S}\\left(x\\right)',
+      caption: 'fresnelS',
+      aliases: ['S'],
+      adopts: 'S()',
+    });
+    expect(completions.find((c) => c.name === 'besselJ')).toMatchObject({
+      latex: '\\operatorname{J}_{#?}\\left(#?\\right)',
+      aliases: ['J'],
+      adopts: 'J_()',
+    });
+    expect(completions.find((c) => c.name === 'digamma')?.aliases).toEqual(['psi']);
+    // Names without other notation show their name with brackets.
+    expect(completions.find((c) => c.name === 'erf')).toMatchObject({ caption: 'erf' });
+  });
+
+  it('uses the full name where the slate reads the letter as its own', () => {
+    const fresnel = latexCompletions(new Set(['fresnelS'])).find((c) => c.name === 'fresnelS');
+    expect(fresnel?.latex).toBe('\\fresnelS\\left(#?\\right)');
+    expect(fresnel?.caption).toBe('S is yours here');
+    expect(fresnel?.adopts).toBeUndefined();
+  });
 });

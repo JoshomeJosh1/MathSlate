@@ -21,6 +21,7 @@ import { decoratedRow, functionShortcuts, nameShortcuts } from '../../core/decor
 import { docActions, docStore } from '../../document/docStore';
 import type { InputRow, RowId } from '../../document/model';
 import { useStore } from '../../document/store';
+import { latexCompletions } from '../../core/completions';
 import { adoptedChoices, fullNameFunctions } from '../../core/specialNotation';
 import { interpretationByKey, type Interpretation } from '../../registries/interpretations';
 import type { EditorKeyAction, MathEditorHandle } from '../editor';
@@ -376,6 +377,12 @@ export function RowList({ showDebug }: { showDebug: boolean }) {
       ),
     [engine, doc.interpretations],
   );
+  // The \ menu: special functions in the notation this slate reads (S(x), or fresnelS(x)).
+  const fullNamesKey = [...fullNames].sort().join(',');
+  const completions = useMemo(
+    () => latexCompletions(new Set(fullNamesKey ? fullNamesKey.split(',') : [])),
+    [fullNamesKey],
+  );
 
   const draggedRow = dragging ? byId.get(dragging.id) : undefined;
   const draggedFolder = draggedRow?.kind === 'folder' ? draggedRow.id : null;
@@ -479,6 +486,7 @@ export function RowList({ showDebug }: { showDebug: boolean }) {
                   docActions.removeOutput(row.id, outputId);
                 }}
                 fullNames={fullNames}
+                completions={completions}
                 onPromote={(latexRows) => {
                   adopt(latexRows);
                   let after = row.id;

@@ -83,11 +83,14 @@ export function matchCompletions(
 ): CommandCompletion[] {
   if (!query) return [...all];
   const q = query.toLowerCase();
-  const starts = all
-    .filter((c) => c.name.toLowerCase().startsWith(q))
-    .sort((a, b) => a.name.length - b.name.length);
-  const exact = starts.findIndex((c) => c.name === query);
-  if (exact > 0) starts.unshift(...starts.splice(exact, 1));
+  // A name or alias (S for fresnelS) starting with the query; the shortest such name ranks it.
+  const names = (c: CommandCompletion) => [c.name, ...(c.aliases ?? [])];
+  const prefix = (c: CommandCompletion) =>
+    Math.min(...names(c).map((n) => (n.toLowerCase().startsWith(q) ? n.length : Infinity)));
+  const starts = all.filter((c) => prefix(c) < Infinity).sort((a, b) => prefix(a) - prefix(b));
+  // Exact names first (\Gamma before \gamma, \S: fresnelS before the unit s), in their order.
+  const exact = starts.filter((c) => names(c).includes(query));
+  starts.splice(0, starts.length, ...exact, ...starts.filter((c) => !exact.includes(c)));
   const contains = all.filter(
     (c) =>
       !starts.includes(c) &&

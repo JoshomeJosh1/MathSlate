@@ -59,6 +59,16 @@ describe('\\ menu grid', () => {
 });
 
 describe('\\ menu matching', () => {
+  it('finds entries by alias, an exact alias first', () => {
+    const all = [
+      { name: 's', latex: 's', description: 'second', group: 'Units' },
+      { name: 'Si', latex: 'Si', description: 'Sine integral', group: 'Special' },
+      { name: 'fresnelS', latex: 'S', description: 'Fresnel S', group: 'Special', aliases: ['S'] },
+    ];
+    expect(matchCompletions(all, 'S').map((c) => c.name)).toEqual(['fresnelS', 's', 'Si']);
+    expect(matchCompletions(all, 'fres').map((c) => c.name)).toEqual(['fresnelS']);
+  });
+
   it('puts prefix matches first, shortest first, then other matches', () => {
     expect(matchCompletions(items, 'sin').map((c) => c.name)).toEqual(['sin', 'sinh', 'arcsin']);
   });

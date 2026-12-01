@@ -1,6 +1,12 @@
 import { FUNCTION_LATEX } from '../parser/functionNames';
 import { GREEK } from '../parser/lexer';
 import { builtinFunctions } from '../registries/builtins/functions';
+import {
+  functionOption,
+  interpretationKey,
+  interpretations,
+  type Interpretation,
+} from '../registries/interpretations';
 import { units } from '../registries/units';
 import { needsBrackets } from './builtinScope';
 import { functionLatex } from './decorate';
@@ -20,6 +26,12 @@ export interface LatexCompletion {
   display?: string;
   /** Wide tiles (function names) instead of symbol-sized ones. */
   wide?: boolean;
+  /** Small text under the tile: a special function's name under its notation (S(x)). */
+  caption?: string;
+  /** Other names that find it: the letter of a textbook notation (\S finds fresnelS). */
+  aliases?: readonly string[];
+  /** The interpretation key that picking it answers (S(x) means the Fresnel integral). */
+  adopts?: string;
 }
 
 const symbols = (group: string, entries: [string, string, string][]): LatexCompletion[] =>
@@ -81,8 +93,46 @@ const LOG_BASE: LatexCompletion = {
   wide: true,
 };
 
-/** Every completion, in display order: structures, Greek letters, then functions by group. */
-export function latexCompletions(): LatexCompletion[] {
+const SPECIAL_FUNCTIONS = 'Special functions';
+
+/** Textbook notation by function (fresnelS → S(x)), from the interpretation registry. */
+const NOTATION = new Map(
+  interpretations.flatMap((i): [string, Interpretation][] => {
+    const fn = functionOption(i)?.meaning.name;
+    return fn && FUNCTION_LATEX[fn] ? [[fn, i]] : [];
+  }),
+);
+
+/**
+ * A special function's tile: its notation with sample arguments and its name underneath,
+ * S(x) over "fresnelS", found by the letter too (\S). Picking it inserts the notation and answers
+ * the document's question for the letter. Where the document reads the letter as something else
+ * (`fullNames`, see core/specialNotation.ts), the full name instead, which always means it.
+ */
+function specialTile(name: string, fullNames: ReadonlySet<string>): Partial<LatexCompletion> {
+  const sample = (args: string) => `\\left(${args.replace(/\s+/g, '')}\\right)`;
+  const i = NOTATION.get(name);
+  const textbook = FUNCTION_LATEX[name];
+  if (!i || !textbook) return { display: `${functionLatex(name)}${sample('x')}`, caption: name };
+  const [, letter = '', args = 'x'] = /^([^(]*)\((.*)\)$/.exec(i.notation ?? '') ?? [];
+  if (fullNames.has(name)) {
+    return { display: `${functionLatex(name)}${sample('x')}`, caption: `${letter} is yours here` };
+  }
+  const subscripted = i.form === 'appliedSubscripted';
+  return {
+    latex: `${textbook}${subscripted ? '_{#?}' : ''}\\left(#?\\right)`,
+    display: `${textbook}${subscripted ? '_{n}' : ''}${sample(subscripted ? 'x' : args)}`,
+    caption: name,
+    aliases: [i.symbol.replace(/^\\/, '')],
+    adopts: interpretationKey(i),
+  };
+}
+
+/**
+ * Every completion, in display order: structures, Greek letters, then functions by group.
+ * `fullNames`: special functions the document reads by full name only (their letter is its own).
+ */
+export function latexCompletions(fullNames: ReadonlySet<string> = new Set()): LatexCompletion[] {
   // Greek letters that also name a special function say so (Γ: "…; Γ(x) is the gamma function").
   const functionByLatex = new Map<string, string>();
   for (const f of builtinFunctions.values()) {
@@ -110,6 +160,7 @@ export function latexCompletions(): LatexCompletion[] {
       description: f.description,
       group: f.group ?? 'Functions',
       wide: true,
+      ...(f.group === SPECIAL_FUNCTIONS ? specialTile(f.name, fullNames) : {}),
     }))
     .flatMap((c) => (c.name === 'log' ? [c, LOG_BASE] : [c]));
   // Units, by group; typed by symbol (\km), or by name when the symbol is not plain letters (\ohm)

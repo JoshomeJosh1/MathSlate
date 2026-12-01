@@ -30,6 +30,7 @@ export function MathLiveEditor({
   macros,
   bracketOnly,
   completions,
+  onCompletion,
   error,
   ariaLabel,
   ref,
@@ -47,9 +48,9 @@ export function MathLiveEditor({
 
   // Callbacks change identity on every render; keep the latest in a ref so the element's
   // listeners are attached once.
-  const callbacks = useRef({ onChange, onKeyAction, onFocus, onBlur });
+  const callbacks = useRef({ onChange, onKeyAction, onFocus, onBlur, onCompletion, completions });
   useEffect(() => {
-    callbacks.current = { onChange, onKeyAction, onFocus, onBlur };
+    callbacks.current = { onChange, onKeyAction, onFocus, onBlur, onCompletion, completions };
   });
 
   useImperativeHandle(
@@ -190,11 +191,12 @@ export function MathLiveEditor({
       setMenu(null);
       mf.insert(item.latex, { selectionMode: 'placeholder', format: 'latex' });
       callbacks.current.onChange(mf.value);
+      callbacks.current.onCompletion?.(item);
     };
     pickRef.current = pick;
     /** Handles a key while the menu is open; false lets the key through to the field. */
     const menuKey = (ev: KeyLike, m: MenuState): boolean => {
-      const layout = menuLayout(completions ?? [], m.query);
+      const layout = menuLayout(callbacks.current.completions ?? [], m.query);
       const items = layout.items;
       const current = items[m.active];
       const direction = ARROWS[ev.key];

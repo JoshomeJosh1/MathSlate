@@ -92,12 +92,13 @@ export function CommandMenu({ query, layout, active, anchor, macros, onPick }: P
                       aria-selected={index === active}
                       aria-label={`\\${item.name}: ${item.description}`}
                       title={`'\\${item.name}' - ${item.description}`}
-                      className={`command-menu-tile${index === active ? ' is-active' : ''}`}
+                      className={`command-menu-tile${index === active ? ' is-active' : ''}${item.caption ? ' has-caption' : ''}`}
                       onClick={() => {
                         onPick(item);
                       }}
                     >
                       <MathLiveView latex={preview(item.display ?? item.latex, macros)} />
+                      {item.caption && <span className="command-menu-caption">{item.caption}</span>}
                     </div>
                   );
                 })}

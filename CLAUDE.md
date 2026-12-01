@@ -254,7 +254,11 @@ knows (`popoverPolicy = 'off'`). `core/completions.ts` builds the list from what
 understands — structures/operators (a static list there), Greek letters (`GREEK`) and every
 built-in function from the registry (with brackets when it needs them) — and its test checks
 each entry parses. `ui/editor/CommandMenu.tsx` renders it as a grid of tiles in groups (a
-function's group is `BuiltinFunction.group`), name and description on hover; keys (typing
+function's group is `BuiltinFunction.group`), name and description on hover. Special functions
+show their notation over their name (`specialTile`: S(x) over "fresnelS", found by `\S` too via
+`aliases`); picking one inserts the notation and answers the slate's question (`adopts` →
+`onCompletion` in `RowItem`), or, where the slate reads the letter otherwise, shows and inserts
+the full name ("S is yours here"). `RowList` builds the list per slate (`latexCompletions(fullNames)`); keys (typing
 filters, arrows move in the grid) are handled in `MathLiveEditor.tsx` while the field keeps
 focus; matching, layout and grid movement are in `matchCompletions.ts`.
 

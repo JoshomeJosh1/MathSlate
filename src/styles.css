@@ -871,6 +871,21 @@ button {
   font-size: 0.9rem;
 }
 
+/* A function shown in its notation, with its name underneath: S(x) over "fresnelS". */
+.command-menu-tile.has-caption {
+  flex-direction: column;
+  height: 3.1rem;
+}
+
+.command-menu-caption {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.66rem;
+  color: var(--muted);
+  line-height: 1.1;
+}
+
 .command-menu-tile:hover {
   background: var(--gutter);
 }
