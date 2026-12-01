@@ -20,6 +20,7 @@ export const FUNCTION_LATEX: Readonly<Record<string, string>> = {
   besselK: '\\operatorname{K}',
   ellipticK: '\\operatorname{K}',
   ellipticE: '\\operatorname{E}',
+  totient: '\\phi',
 };
 
 /** Functions whose first argument is written as a subscript: J_n(x) = besselJ(n, x), Li_s(x). */

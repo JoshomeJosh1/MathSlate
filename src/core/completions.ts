@@ -132,6 +132,8 @@ function sequenceTile(name: string, fullNames: ReadonlySet<string>): Partial<Lat
   const full = `${functionLatex(name)}${sample('n')}`;
   const notation = textbookNotation(name);
   if (!notation) return { display: full };
+  // Written like a function, ϕ(n) for totient: a tile like a special function's.
+  if (notation.interpretation.form !== 'subscripted') return specialTile(name, fullNames);
   const { interpretation: i, option } = notation;
   if (fullNames.has(name)) return { display: full, caption: `\\text{${i.symbol} is yours here}` };
   return {
