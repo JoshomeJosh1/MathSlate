@@ -256,7 +256,7 @@ export const DOCUMENTATION: readonly Entry[] = [
 
   { note: '## Integer sequences' },
   {
-    note: 'Most of these also have a letter: pₙ, Fₙ, Lₙ, Cₙ, Hₙ, Bₙ (see Sequences). Results use the letter where the slate reads it as the sequence, with a note like “Hₙ = harmonic”, and the name otherwise. In the \\ menu the letter shows with “or harmonic(n)” underneath, and picking it answers the slate’s question for that letter.',
+    note: 'Most of these also have a letter: pₙ, Fₙ, Lₙ, Cₙ, Hₙ, Bₙ (see Sequences), and φ(n) for the totient. Results use the letter where the slate reads it as the sequence, with a note like “Hₙ = harmonic”, and the name otherwise. In the \\ menu the letter shows with “or harmonic(n)” underneath, and picking it answers the slate’s question for that letter.',
   },
   { note: 'prime(n) — the n-th prime 2, 3, 5, 7, 11, … (also written p_n).' },
   'prime(10)',
@@ -276,8 +276,11 @@ export const DOCUMENTATION: readonly Entry[] = [
   '\\sum_{k=1}^{n}\\frac{1}{k}',
   { note: 'bernoulli(n) — Bernoulli numbers (B₁ = +1/2; also written B_n).' },
   'bernoulli(10)',
-  { note: 'totient(n) — Euler’s totient φ(n): how many of 1 … n share no factor with n.' },
+  {
+    note: 'totient(n) — Euler’s totient φ(n): how many of 1 … n share no factor with n. Type φ(n) as varphi (the first row asks, since φ is often an angle; ϕ, typed phi, is always a letter), or totient(n).',
+  },
   'totient(36)',
+  '\\varphi\\left(12\\right)',
   { note: 'primepi(n) — how many primes there are up to n.' },
   'primepi(100)',
 
@@ -693,7 +696,7 @@ export function documentationDoc(): Doc {
       H: 'harmonic',
       B: 'bernoulli',
       ...Object.fromEntries(
-        ['\\gamma()', '\\psi()', 'S()', 'C()', 'W()', 'B()', 'K()', 'E()']
+        ['\\gamma()', '\\psi()', '\\varphi()', 'S()', 'C()', 'W()', 'B()', 'K()', 'E()']
           .concat(['J_()', 'Y_()', 'I_()', 'K_()'])
           .map((key) => [key, 'function']),
       ),

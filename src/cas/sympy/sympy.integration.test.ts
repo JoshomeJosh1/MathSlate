@@ -237,6 +237,7 @@ describe('tidy results', { timeout: 60_000 }, () => {
     expect(await last(['prime(10)'])).toEqual(['29']);
     expect(await last(['\\sum_{k=1}^{10}\\operatorname{prime}\\left(k\\right)'])).toEqual(['129']);
     expect(await last(['\\sum_{k=1}^{n}\\frac{1}{k}'])).toEqual(['H_{n}']);
+    expect(await last(['totient(12)'])).toEqual(['4']);
   });
 
   it('reads log with a letter base, and log as ln where the slate chose so', async () => {

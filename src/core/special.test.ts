@@ -241,3 +241,11 @@ describe('rows that look like redefining a built-in', () => {
     expect(notice({}, 'f(x)=x^2')).toBeNull();
   });
 });
+
+describe('φ(n), the totient', () => {
+  it('asks, and reads φ(n) as totient once chosen; ϕ stays a letter', () => {
+    expect(lastIn({}, '\\varphi\\left(12\\right)')).toBe('(* \\varphi 12)');
+    expect(lastIn({ '\\varphi()': 'function' }, '\\varphi\\left(12\\right)')).toBe('(totient 12)');
+    expect(lastIn({ '\\varphi()': 'function' }, '\\phi\\left(12\\right)')).toBe('(* \\phi 12)');
+  });
+});

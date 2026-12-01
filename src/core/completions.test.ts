@@ -84,4 +84,14 @@ describe('the \\ menu', () => {
     const yours = latexCompletions(new Set(['catalan'])).find((c) => c.name === 'catalan');
     expect(yours?.caption).toBe('\\text{C is yours here}');
   });
+
+  it('shows the totient as φ(n)', () => {
+    expect(completions.find((c) => c.name === 'totient')).toMatchObject({
+      latex: '\\varphi\\left(#?\\right)',
+      display: '\\varphi\\left(n\\right)',
+      caption: '\\text{or }\\totient\\left(n\\right)',
+      aliases: ['varphi'],
+      adopts: { key: '\\varphi()', option: 'function' },
+    });
+  });
 });

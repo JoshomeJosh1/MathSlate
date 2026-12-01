@@ -57,8 +57,9 @@ const specialFunctions: Interpretation[] = [
   applied('Y', 'Yₙ(x)', 'besselY', 'Bessel function Y', { subscripted: true }),
   applied('I', 'Iₙ(x)', 'besselI', 'modified Bessel function I', { subscripted: true }),
   applied('K', 'Kₙ(x)', 'besselK', 'modified Bessel function K', { subscripted: true }),
-  // An integer sequence written like a function: ϕ(n) (typed phi), as φ is often an angle.
-  applied('\\phi', 'ϕ(n)', 'totient', 'Euler totient'),
+  // An integer sequence written like a function: φ(n) (typed varphi; \\phi, ϕ, stays a letter).
+  // Asks, as φ is often an angle.
+  applied('\\varphi', 'φ(n)', 'totient', 'Euler totient'),
 ];
 
 export default specialFunctions;
