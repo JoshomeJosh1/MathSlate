@@ -398,9 +398,20 @@ called (`\nabla f(1,2)` is the gradient at (1, 2)); else `None`, the free variab
 order (for div and curl of a 2- or 3-vector whose free variables are among x, y, z: x, y, z).
 div pairs components with variables in order, any number of each (`zip`: the extras add nothing);
 curl needs 3 (or 2).
-`printLatex` prints the ∇ forms. Commands: gradient, hessian, laplacian (scalar functions of ≥2
-variables), jacobian, divergence, curl (vectors), via `runVectorCalculus` (a definition by its
-parameters). Nerdamer declines them.
+**Variables are written into the row** (`core/variables.ts`): an operation on an expression
+without a variable list (not a defined function, whose parameters say them) records where its
+variables would go (`RowAnalysis.implicitVariables`, from the resolver: after `\nabla`, or the
+function's brackets); the engine, which knows the row's definitions, works out the variables the
+runtime would use (`defaultVariables`: free variables with definitions inlined, sorted like
+Python, the x, y, z rule for div and curl) and adds rewrites, so decoration writes them in once the
+row is left: `\nabla_{x,y,z}(…)`, `\grad(…, (x, y))` (a function without brackets is bracketed).
+Each ∇ gets its own list (no sharing: ∇(xy) + ∇(yz) becomes ∇*{x,y}(xy) + ∇*{y,z}(yz), as
+written); an undefined name is its own variable (∇f → ∇_{f} f). Results are unchanged
+(tested against SymPy). `printLatex` prints the ∇ forms. Commands: gradient, hessian, laplacian
+(scalar functions of ≥2 variables), jacobian, divergence, curl (vectors), via `runVectorCalculus`,
+with a `variables` argument (param kind `variables`: "x, y" or "(x, y)"), defaulting to the
+row's (a function's parameters, else `defaultVariables`) and shown in the title ("∇ by x, y, z",
+not for a function's own parameters). Nerdamer declines them.
 
 ### Special functions
 

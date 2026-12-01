@@ -26,6 +26,7 @@ import {
 } from './outputRefs';
 import { shapeOf, targetOf, type Target } from './shape';
 import { withUnits } from './units';
+import { withWrittenVariables } from './variables';
 
 /**
  * Turns the document into what the UI shows: per row, its analysis, error, output rows (auto
@@ -328,6 +329,8 @@ export class Engine {
       }
 
       const baseEnv = deps.environment(i);
+      // ∇ without its variables: written into the row once it is left (core/variables.ts).
+      view.analysis = withWrittenVariables(analysis, baseEnv, target.locals);
       // Rows that use results (ans, out_k) are built once the results they use are known.
       const usesResults =
         usesOutputRefs(target.expr, userDefined) ||

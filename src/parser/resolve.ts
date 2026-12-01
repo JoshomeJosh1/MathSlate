@@ -83,6 +83,26 @@ export interface NameOccurrence {
   known: 'user' | 'builtin' | 'none' | 'subscript' | 'differential' | 'special';
 }
 
+/**
+ * A vector calculus operation applied to an expression without a list of variables (`\nabla(x^2y)`,
+ * `grad(x^2y)`): core works out the variables a backend will use and writes them into the row
+ * (decorate.ts), at `site`: as ∇'s subscript, or as the function's second argument.
+ */
+export interface ImplicitVariables {
+  /** grad, div, curl, laplacian, jacobian, hessian. */
+  op: string;
+  operand: Expr;
+  site: VariablesSite;
+}
+
+export type VariablesSite =
+  /** ∇: insert `_{x,y}` at this offset (just after `\nabla`). */
+  | { kind: 'subscript'; at: number }
+  /** A function with brackets: insert `, (x, y)` before the bracket closing at `end`. */
+  | { kind: 'argument'; end: number }
+  /** A function without brackets (`\grad x^2`): bracket the operand, then add the variables. */
+  | { kind: 'wrap'; start: number; end: number };
+
 export interface ResolvedRow {
   statement: Statement;
   /** Keys of non-local, non-builtin symbols this row reads (for the dependency graph). */
@@ -93,6 +113,8 @@ export interface ResolvedRow {
   names: NameOccurrence[];
   /** Shorthand to show in its proper form: units in brackets, inline matrices. */
   rewrites: Rewrite[];
+  /** Vector calculus without written variables (core writes them in). */
+  implicitVariables: ImplicitVariables[];
 }
 
 export function resolveRow(
@@ -109,6 +131,7 @@ export function resolveRow(
     interpretations: r.interpretations,
     names: r.names,
     rewrites: r.rewrites,
+    implicitVariables: r.implicitVariables,
   };
 }
 
@@ -139,6 +162,7 @@ class Resolver {
   readonly interpretations = new Map<string, string>();
   readonly names: NameOccurrence[] = [];
   readonly rewrites: Rewrite[] = [];
+  readonly implicitVariables: ImplicitVariables[] = [];
 
   constructor(private readonly options: ResolveOptions) {}
 
@@ -588,11 +612,13 @@ class Resolver {
     scope: SymbolTable,
     span: Span,
     info: SymbolInfo | undefined = scope.lookup(nameKey(fn)),
+    /** Vector calculus: where its variables would be written (default: grad(…)'s brackets). */
+    site: VariablesSite = { kind: 'argument', end: span.end },
   ): Expr {
     const display = displayName(nameKey(fn));
     if (!info || !isCallable(info)) throw new MathError(`Unknown function "${display}"`, span);
     if (info.kind === 'builtinFunction' && VECTOR_CALCULUS.has(fn.base)) {
-      return this.vectorCalculus(fn, argsCst, scope, span, info);
+      return this.vectorCalculus(fn, argsCst, scope, span, info, site);
     }
     this.ref(nameKey(fn), info);
     const args = argsCst.map((c) => this.expr(c, scope));
@@ -644,7 +670,14 @@ class Resolver {
         power = undefined;
       }
     }
-    const callNode = this.call(name, argsCst, scope, span, callInfo);
+    // Where the variables would be written: ∇'s subscript, else the function's arguments.
+    const site: VariablesSite =
+      cst.nablaEnd !== undefined
+        ? { kind: 'subscript', at: cst.nablaEnd }
+        : cst.arg.type === 'group' && cst.arg.delim === 'paren'
+          ? { kind: 'argument', end: cst.arg.span.end }
+          : { kind: 'wrap', start: cst.arg.span.start, end: cst.arg.span.end };
+    const callNode = this.call(name, argsCst, scope, span, callInfo, site);
     return power
       ? { kind: 'binary', op: 'pow', left: callNode, right: this.expr(power, scope), span }
       : callNode;
@@ -661,12 +694,19 @@ class Resolver {
     scope: SymbolTable,
     span: Span,
     info: SymbolInfo,
+    site: VariablesSite,
   ): Expr {
     checkArity(displayName(nameKey(fn)), info, argsCst.length, span);
     const [operandCst, varsCst] = argsCst;
     if (!operandCst) throw new MathError('Missing expression', span);
     if (!varsCst) {
-      const operand = this.bareFunction(operandCst, scope) ?? this.expr(operandCst, scope);
+      const bare = this.bareFunction(operandCst, scope);
+      const operand = bare ?? this.expr(operandCst, scope);
+      // A defined function (∇f, ∇f(1, 2)) already says its variables: its parameters.
+      const ofFunction =
+        bare !== null ||
+        (operand.kind === 'call' && scope.lookup(nameKey(operand.fn))?.kind === 'function');
+      if (!ofFunction) this.implicitVariables.push({ op: fn.base, operand, site });
       return { kind: 'call', fn, args: [operand], span };
     }
     const vars = variableList(varsCst);

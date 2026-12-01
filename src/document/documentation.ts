@@ -580,7 +580,7 @@ export const DOCUMENTATION: readonly Entry[] = [
 
   { folder: 'Vector calculus' },
   {
-    note: 'Type nabla for ∇ (or use the ∇ key, held for ∇·, ∇× and ∇²). ∇f is the gradient, ∇·F the divergence, ∇×F the curl and ∇²f the Laplacian; grad, div and curl also work as words. Apply them to a function you defined, by name: it is differentiated by its own variables, and ∇f(1, 2) is the gradient at (1, 2). On an expression they use its variables in alphabetical order; list others as a subscript, ∇_{x,y}, or just one, ∇ₓ.',
+    note: 'Type nabla for ∇ (or use the ∇ key, held for ∇·, ∇× and ∇²). ∇f is the gradient, ∇·F the divergence, ∇×F the curl and ∇²f the Laplacian; grad, div and curl also work as words. Apply them to a function you defined, by name: it is differentiated by its own variables, and ∇f(1, 2) is the gradient at (1, 2). On an expression they use its variables in alphabetical order, and write them in when you leave the row, as a subscript (∇(x²y) becomes ∇ₓ,ᵧ(x²y)), or for grad, div, … as a second argument (grad(x²y, (x, y))). Edit them to choose others or another order; leaving one out treats it as a constant.',
   },
   '\\phi\\left(x,y\\right)=x^2y+\\sin y',
   'V\\left(x,y,z\\right)=\\begin{bmatrix}yz\\\\xz^2\\\\xy\\end{bmatrix}',
@@ -590,7 +590,12 @@ export const DOCUMENTATION: readonly Entry[] = [
   '\\nabla\\phi\\left(1,2\\right)',
   '\\grad\\left(x^2+y^2+z^2\\right)',
   '\\nabla_{x,y}\\left(x^2yz\\right)',
+  '\\nabla_{z,y,x}\\left(x^2yz\\right)',
   '\\nabla_x\\left(x^2yz\\right)',
+  '\\nabla\\left(xy\\right)+\\nabla\\left(yz\\right)',
+  {
+    note: 'Each ∇ has its own variables: above, ∇ₓ,ᵧ(xy) + ∇ᵧ,z(yz) adds vectors over different variables, exactly as written. Write the same variables on both to add gradients in x, y, z.',
+  },
   {
     note: 'div(F) — the divergence ∇·F of a vector field, the sum of ∂Fᵢ/∂xᵢ, for any number of components (one without a variable of its own adds nothing). Type nabla then *, or div.',
   },
@@ -613,10 +618,11 @@ export const DOCUMENTATION: readonly Entry[] = [
   '\\jacobian\\left(V\\right)',
   '\\jacobian\\left(\\begin{bmatrix}r\\cos\\theta\\\\r\\sin\\theta\\end{bmatrix},\\left(r,\\theta\\right)\\right)',
   {
-    note: 'Commands: a function of several variables suggests ∇, the Hessian and ∇²; a vector field the Jacobian, ∇· and ∇×.',
+    note: 'Commands: a function of several variables suggests ∇, the Hessian and ∇²; a vector field the Jacobian, ∇· and ∇×. On an expression, their title says the variables (∇ by x, y, z); click the title to choose others.',
   },
   ['\\phi\\left(x,y\\right)', 'gradient', 'hessian', 'laplacian'],
   ['\\begin{bmatrix}x^2y\\\\yz\\\\xz\\end{bmatrix}', 'jacobian', 'divergence', 'curl'],
+  ['x^2y+yz', 'gradient', ['gradient', { variables: 'x, y' }]],
 
   { folder: 'Sets' },
   '\\left\\lbrace3,1,2,1\\right\\rbrace',

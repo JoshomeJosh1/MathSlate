@@ -30,7 +30,16 @@ export type Cst =
   | { type: 'abs'; arg: Cst; span: Span }
   | { type: 'matrix'; env: string; rows: Cst[][]; span: Span }
   /** LaTeX operator like \sin or \log_2, with optional power (\sin^2 x). `arg` absent = bare name. */
-  | { type: 'fnapp'; name: string; sub?: Cst; power?: Cst; arg?: Cst; span: Span }
+  | {
+      type: 'fnapp';
+      name: string;
+      sub?: Cst;
+      power?: Cst;
+      arg?: Cst;
+      /** Written with ∇: where the \nabla command ends (a subscript of variables goes there). */
+      nablaEnd?: number;
+      span: Span;
+    }
   | { type: 'relation'; ops: RelSymbol[]; operands: Cst[]; span: Span }
   /** \int f\,dx or \int_a^b f\,dx; `variable` is the letter after the differential. */
   | {

@@ -621,6 +621,7 @@ class Parser {
     const node: Cst = { type: 'fnapp', name, span: end ? spanOf(t.span, end.span) : t.span };
     if (sub) node.sub = sub;
     if (arg) node.arg = arg;
+    if (t.name === 'nabla') node.nablaEnd = t.span.end;
     return node;
   }
 

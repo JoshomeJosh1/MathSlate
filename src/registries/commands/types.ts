@@ -1,5 +1,6 @@
 import { preferredVariable, type ShapeFacts, type Target } from '../../core/shape';
-import type { Definition, Expr, Name, Statement } from '../../parser/ast';
+import { defaultVariables } from '../../core/variables';
+import { nameKey, type Definition, type Expr, type Name, type Statement } from '../../parser/ast';
 import { printName } from '../../parser/printLatex';
 import type { CasBackend, CasOperation, CasResult } from '../../cas/types';
 import type { Args, CommandParam } from './params';
@@ -65,20 +66,56 @@ export function runVectorCalculus(
   ctx: CommandContext,
   cas: CasBackend,
   fn: string,
+  args: Args = {},
 ): Promise<CasResult> {
   const target = ctx.target.expr;
   const span = target.span;
-  const args: Expr[] = [target];
-  if (ctx.statement.kind === 'defFunc') {
-    const items = ctx.statement.params.map((name): Expr => ({ kind: 'var', name, span }));
-    args.push({ kind: 'list', delim: 'paren', items, span });
+  const callArgs: Expr[] = [target];
+  // The variables argument (defaulting to the row's: a function's parameters, else the ones
+  // ∇ would use), else a function's parameters.
+  const chosen = args.variables?.kind === 'variables' ? args.variables.names : null;
+  const names = chosen ?? (ctx.statement.kind === 'defFunc' ? ctx.statement.params : null);
+  if (names) {
+    const items = names.map((name): Expr => ({ kind: 'var', name, span }));
+    callArgs.push({ kind: 'list', delim: 'paren', items, span });
   }
   return cas.run({
     operation: { op: 'evaluate' },
-    target: { kind: 'call', fn: { base: fn }, args, span },
+    target: { kind: 'call', fn: { base: fn }, args: callArgs, span },
     env: ctx.env,
     locals: ctx.target.locals,
   });
+}
+
+/**
+ * The variables argument of the vector calculus commands. It defaults to the row's: a function's
+ * parameters, else the variables ∇ would use (core/variables.ts), so an attached command keeps
+ * following the row until its variables are set.
+ */
+export function variablesParam(op: string): CommandParam {
+  return {
+    name: 'variables',
+    label: 'by',
+    kind: 'variables',
+    default: (ctx) => {
+      const names =
+        ctx.statement.kind === 'defFunc'
+          ? ctx.statement.params
+          : (defaultVariables(op, ctx.target.expr, ctx.env, ctx.target.locals) ?? []);
+      return names.map(printName).join(', ');
+    },
+  };
+}
+
+/**
+ * A vector calculus command's title: its symbol, and the variables it uses, "∇ by x, y, z",
+ * unless they are the row's function's own parameters (the row already says those).
+ */
+export function vectorCalculusTitle(symbol: string, ctx: CommandContext, args: Args): string {
+  const names = args.variables?.kind === 'variables' ? args.variables.names : [];
+  const own = ctx.statement.kind === 'defFunc' ? ctx.statement.params.map(nameKey).join() : null;
+  if (names.length === 0 || names.map(nameKey).join() === own) return symbol;
+  return `${symbol} by ${names.map((n) => nameKey(n).replace(/^\\/, '')).join(', ')}`;
 }
 
 /** A scalar function of two or more variables: what grad, the Hessian and ∇² apply to. */

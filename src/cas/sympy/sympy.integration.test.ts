@@ -145,6 +145,41 @@ describe('SymPy backend end to end', { timeout: 60_000 }, () => {
     ]);
   });
 
+  it('gives the same results once the variables are written in', async () => {
+    const pairs: [string, string][] = [
+      ['\\nabla\\left(x^2y+yz\\right)', '\\nabla_{x,y,z}\\left(x^2y+yz\\right)'],
+      ['\\grad\\left(x^2y\\right)', '\\grad\\left(x^2y,\\left(x,y\\right)\\right)'],
+      ['\\hessian\\left(x^2\\right)', '\\hessian\\left(x^2,x\\right)'],
+      [
+        '\\nabla\\times\\begin{bmatrix}y\\\\0\\\\0\\end{bmatrix}',
+        '\\nabla_{x,y,z}\\times\\begin{bmatrix}y\\\\0\\\\0\\end{bmatrix}',
+      ],
+      ['\\nabla^2\\left(r^2\\theta\\right)', '\\nabla_{r,\\theta}^2\\left(r^2\\theta\\right)'],
+    ];
+    for (const [implicit, written] of pairs) {
+      expect(await last([written]), written).toEqual(await last([implicit]));
+    }
+  });
+
+  it('runs vector calculus commands by their variables, named in the title', async () => {
+    const doc = makeDoc([
+      ['x^2y+yz', 'gradient', ['gradient', { variables: 'y, x' }]],
+      ['f(s,t)=s^2t', 'gradient'],
+    ]);
+    const engine = new Engine(backend(), { debounceMs: 0 });
+    engine.update(doc);
+    await engine.settled();
+    const [expression, fn] = doc.rows.map((r) => engine.getSnapshot().rows.get(r.id)?.outputs);
+    expect(expression?.map((o) => `${o.title}: ${show(o.value)}`)).toEqual([
+      '∇ by x, y, z: \\begin{bmatrix}2xy\\\\x^{2}+z\\\\y\\end{bmatrix}',
+      '∇ by y, x: \\begin{bmatrix}x^{2}+z\\\\2xy\\end{bmatrix}',
+    ]);
+    // A function's own parameters: the row already says them.
+    expect(fn?.map((o) => `${o.title}: ${show(o.value)}`)).toEqual([
+      '∇: \\begin{bmatrix}2st\\\\s^{2}\\end{bmatrix}',
+    ]);
+  });
+
   it('does vector calculus', async () => {
     const f = 'f(x,y)=x^2y+\\sin y';
     expect(await last([f, '\\nabla f'])).toEqual([

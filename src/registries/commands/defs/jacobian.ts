@@ -1,12 +1,19 @@
-import { runVectorCalculus, vectorField, type Command } from '../types';
+import {
+  runVectorCalculus,
+  vectorField,
+  type Command,
+  variablesParam,
+  vectorCalculusTitle,
+} from '../types';
 
 const jacobian: Command = {
   id: 'jacobian',
-  title: () => 'Jacobian',
+  title: (ctx, args) => vectorCalculusTitle('Jacobian', ctx, args),
+  params: [variablesParam('jacobian')],
   slash: 'jacobian',
   description: 'Jacobian matrix: the partial derivatives of each component',
   appliesTo: ({ facts }) => (vectorField(facts) !== undefined ? 0.6 : 0),
-  run: (ctx, cas) => runVectorCalculus(ctx, cas, 'jacobian'),
+  run: (ctx, cas, args) => runVectorCalculus(ctx, cas, 'jacobian', args),
 };
 
 export default jacobian;

@@ -14,6 +14,8 @@ import type { CommandContext } from './types';
 export type ParamKind =
   /** A single variable: x, t, \theta, v_{max}. */
   | 'variable'
+  /** Variables in order, with or without brackets: x, y, z or (r, \theta). */
+  | 'variables'
   /** A whole number ≥ 0: an order, a number of digits. */
   | 'count'
   /** Any expression: a bound, a value. */
@@ -39,6 +41,7 @@ export interface CommandParam {
 
 export type ArgValue =
   | { kind: 'variable'; name: Name }
+  | { kind: 'variables'; names: Name[] }
   | { kind: 'count'; value: number }
   | { kind: 'expr'; expr: Expr }
   | { kind: 'point'; variable: Name; point: Expr; side?: '+' | '-' }
@@ -108,6 +111,15 @@ function readArg(
   switch (p.kind) {
     case 'variable':
       return { kind: 'variable', name: variableOf(expr(latex)) };
+    case 'variables': {
+      // Read in brackets, so "x, y" and "(x, y)" are both a list (and "x" a single variable).
+      const e = expr(`\\left(${latex}\\right)`);
+      const names = (e.kind === 'list' ? e.items : [e]).map(variableOf);
+      const keys = names.map(nameKey);
+      const repeated = keys.find((k, i) => keys.indexOf(k) !== i);
+      if (repeated !== undefined) throw new ArgError(`${repeated} is listed twice`);
+      return { kind: 'variables', names };
+    }
     case 'count': {
       const e = expr(latex);
       if (e.kind !== 'num' || !/^[0-9]+$/.test(e.value))

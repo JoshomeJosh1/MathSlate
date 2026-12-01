@@ -12,6 +12,7 @@ import { parseLatex } from '../parser/parser';
 import {
   displayName,
   resolveRow,
+  type ImplicitVariables,
   type NameOccurrence,
   type ResolveOptions,
   type Rewrite,
@@ -55,6 +56,8 @@ export interface RowAnalysis {
   names: NameOccurrence[];
   /** Shorthand shown in its proper form once the row is left: [km], [1, 2; 3, 4] (decorate.ts). */
   rewrites: Rewrite[];
+  /** Vector calculus without written variables: core/variables.ts writes them in. */
+  implicitVariables: ImplicitVariables[];
   /**
    * A remark on a row that reads differently from what it looks like: `erf(x) = x^2` looks like a
    * definition, but erf is built in, so it is an equation.
@@ -187,6 +190,7 @@ function analyze(
           interpretations: new Map(),
           names: [],
           rewrites: [],
+          implicitVariables: [],
           notice: null,
         };
       }
@@ -213,6 +217,7 @@ function analyze(
             ...r.names,
           ],
           rewrites: r.rewrites,
+          implicitVariables: r.implicitVariables,
           notice: redefinitionNotice(builtinHeads.get(i), r.statement, interpretationChoices),
         };
       } catch (e) {
@@ -226,6 +231,7 @@ function analyze(
           interpretations: new Map(),
           names: [],
           rewrites: [],
+          implicitVariables: [],
           notice: null,
         };
       }
